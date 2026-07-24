@@ -39,3 +39,19 @@ Next.js (App Router) + React + TypeScript + Tailwind CSS + shadcn/ui, deployed o
 - Test each milestone in the browser (dev server) before moving to the next, especially responsive behavior and the WhatsApp CTA link.
 - Don't add Supabase/Resend integration code until a milestone explicitly introduces the contact form phase.
 - **When in doubt, do the recommended thing.** If a design/copy/implementation decision has ambiguity (wording, spacing, exact color usage, animation timing, etc.) and no explicit constraint in this file, `PLAN.md`, or `PRD.md` resolves it, pick the option a relevant skill/agent recommends (e.g. `frontend-design`, `copywriting`, `motion-design`) and proceed — don't stall on a clarifying question for a call low-stakes enough to be reversible in review. Reserve actual clarifying questions for decisions that are hard to reverse or change project scope (e.g. new pages, new integrations, real content like the WhatsApp phone number).
+
+## Available skills & MCP tooling
+
+The following skills/MCP servers are installed for this project. Invoke them proactively when a task matches — don't wait to be asked by name.
+
+- **shadcn MCP** — component source/registry lookup. Use before hand-rolling a UI primitive (dialog, accordion, card, etc.) that shadcn/ui already provides.
+- **Chrome DevTools MCP** — drive a real Chrome instance (console, network, screenshots, performance traces). Use for browser-based verification of milestones (per the working convention above) instead of just eyeballing the dev server.
+- **frontend-design** skill — use when building or styling any new section/component (services cards, trust section, final CTA) to keep visual quality high and avoid generic "AI-generated" UI.
+- **web-design-guidelines** skill (Vercel) — use to audit finished sections against Web Interface Guidelines (a11y, interaction, semantics) before marking a milestone done.
+- **design-dna** skill — use if translating a reference screenshot/URL (e.g. brand book, Linear/Vercel references already cited above) into concrete design tokens/effects.
+- **Three.js skills** (`threejs-*`) — reference for anything touching `components/visuals/particle-field.tsx` or future WebGL/3D visual treatments (geometries, materials, lights, renderers, performance).
+- **GSAP skills** (`gsap-*`) — use for scroll-driven animation (`gsap-scrolltrigger`), timeline choreography, or React-integrated animation (`gsap-react`) if framer-motion isn't sufficient for a given interaction.
+- **motion-design** skill — consult for timing/easing/choreography principles on any new animation (section entrances, hover states, transitions), independent of which animation library implements it.
+- **text-to-lottie** skill — use only if a Lottie/Bodymovin animation asset is explicitly needed (icon loaders, micro-illustrations); not a default choice over CSS/GSAP for simple interactions.
+
+Not yet installed: Magic MCP (21st.dev, needs an API key) and the Genjutsu plugin — both pending user action, don't assume they're available.
