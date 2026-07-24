@@ -1,8 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
 import { motion, type Variants } from "framer-motion";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 const containerVariants: Variants = {
   hidden: {},
@@ -20,19 +20,7 @@ const itemVariants: Variants = {
 };
 
 export function FinalCta() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useLayoutEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function handleChange() {
-      setPrefersReducedMotion(media.matches);
-    }
-
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section id="contato" className="scroll-mt-24 bg-ink py-24 sm:py-32">
@@ -56,7 +44,7 @@ export function FinalCta() {
             // full stagger animation once scrolled into view). The key
             // forces a clean remount with the correct `initial` the instant
             // the media query is known, before first paint.
-            key={prefersReducedMotion ? "reduced-motion" : "motion"}
+            key={motionKey}
             initial={prefersReducedMotion ? false : "hidden"}
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}

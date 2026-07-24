@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
 import { ParticleField } from "@/components/visuals/particle-field";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 const containerVariants: Variants = {
   hidden: {},
@@ -21,21 +22,9 @@ const itemVariants: Variants = {
 };
 
 export function Hero() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const rafRef = useRef<number | null>(null);
-
-  useLayoutEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function handleChange() {
-      setPrefersReducedMotion(media.matches);
-    }
-
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion || !window.matchMedia("(pointer: fine)").matches) {
@@ -90,6 +79,7 @@ export function Hero() {
       />
 
       <motion.div
+        key={motionKey}
         initial={prefersReducedMotion ? false : "hidden"}
         animate="visible"
         variants={containerVariants}
