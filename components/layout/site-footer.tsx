@@ -14,13 +14,13 @@ export function SiteFooter() {
         <nav className="flex items-center gap-6">
           <a
             href="#servicos"
-            className="font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50"
+            className="rounded-sm font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50 focus-visible:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
           >
             Serviços
           </a>
           <a
             href="#como-funciona"
-            className="font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50"
+            className="rounded-sm font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50 focus-visible:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
           >
             Como funciona
           </a>
