@@ -115,6 +115,69 @@ git commit -m "feat: add final CTA section and footer nav links"
 
 ---
 
+### Task 2.5: Fix pre-existing reduced-motion bug in `hero.tsx`/`trust.tsx` (added mid-milestone, user-approved)
+
+**Why this task exists:** while building Task 2, the implementer discovered that the `useState`+`useLayoutEffect`+`matchMedia` reduced-motion pattern already shipped in `hero.tsx` (Milestone 2) and `trust.tsx` (Milestone 4) does not actually suppress the entrance animation for `prefers-reduced-motion: reduce` users — Framer Motion only evaluates the `initial` prop at first mount, and the same-tick `useLayoutEffect` state flip doesn't retroactively correct it. `final-cta.tsx` (this milestone) shipped with a `key`-remount fix for the same pattern. The task reviewer independently confirmed the bug is real in both files. The user was asked and approved fixing it now, in this branch, rather than deferring to Milestone 6.
+
+**Mandatory tooling:** none of this project's design skills apply (this is a pure logic/correctness fix, no visual/copy change) — `systematic-debugging` principles (root-cause fix, not a patch) apply instead.
+
+**Files:**
+- Create: `hooks/use-prefers-reduced-motion.ts`
+- Modify: `components/sections/hero.tsx`, `components/sections/trust.tsx`, `components/sections/final-cta.tsx`
+
+**Step 1:** Extract the reduced-motion detection + remount-key logic (currently duplicated 3 times: `hero.tsx`, `trust.tsx`, `final-cta.tsx`) into a shared hook `hooks/use-prefers-reduced-motion.ts`:
+```ts
+"use client";
+
+import { useLayoutEffect, useState } from "react";
+
+/**
+ * Framer Motion only evaluates a `motion` element's `initial` prop at first
+ * mount. Reading `prefers-reduced-motion` via useState+useLayoutEffect alone
+ * is not enough: the state flip lands on a second render, too late for
+ * Framer Motion to retroactively apply it. Callers must spread `motionKey`
+ * onto the outermost animated element's `key` prop to force a clean remount
+ * the instant the media query is known (still pre-paint), so `initial` is
+ * evaluated fresh with the correct value.
+ */
+export function usePrefersReducedMotion() {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function handleChange() {
+      setPrefersReducedMotion(media.matches);
+    }
+
+    handleChange();
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  const motionKey = prefersReducedMotion ? "reduced-motion" : "motion";
+
+  return { prefersReducedMotion, motionKey };
+}
+```
+(Exact implementation left to the implementer's judgment on naming/shape as long as the behavior and the doc-comment's explanation are preserved — the comment matters, it's the non-obvious "why.")
+
+**Step 2:** Update `hero.tsx`: replace its inline `useState`/`useLayoutEffect` reduced-motion block with `const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();`, and add `key={motionKey}` to the outermost `motion.div` (the one with `initial={prefersReducedMotion ? false : "hidden"}` / `animate="visible"`). Do not touch the parallax `useEffect`/`useRef` logic — that's unrelated and already correctly gated on `prefersReducedMotion`.
+
+**Step 3:** Update `trust.tsx`: same replacement. Note `trust.tsx` has **two** separately-animated `motion` elements (header `motion.div`, list `motion.ol`) — both need `key={motionKey}` (they can share the same `motionKey` value; each remounts independently since they're different elements).
+
+**Step 4:** Update `final-cta.tsx`: replace its now-duplicated inline block (added in Task 2) with the same shared hook, keeping its existing `key`/`initial` usage otherwise unchanged.
+
+**Step 5:** Verify in-browser: toggle `prefers-reduced-motion: reduce` (DevTools rendering emulation) and reload, then scroll through Hero → Services → Trust → Final CTA. All animated content must render in its final position immediately, with zero fade/slide/stagger, on all three components. Toggle back off and confirm normal entrance animations still play correctly on all three (no regression). `npm run build` clean.
+
+**Step 6:** Commit:
+```bash
+git add hooks/use-prefers-reduced-motion.ts components/sections/hero.tsx components/sections/trust.tsx components/sections/final-cta.tsx
+git commit -m "fix: reduced-motion not fully suppressing entrance animation on mount"
+```
+
+---
+
 ### Task 3: Accessibility & visual QA pass
 
 **Mandatory tooling:** the `web-design-guidelines` skill and the `accessibility-tester` agent MUST both be used for this pass, in addition to the manual checks below.
