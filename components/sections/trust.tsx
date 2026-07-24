@@ -1,7 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
 import { motion, type Variants } from "framer-motion";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 type Step = {
   index: string;
@@ -52,24 +52,13 @@ const rowVariants: Variants = {
 };
 
 export function Trust() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useLayoutEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function handleChange() {
-      setPrefersReducedMotion(media.matches);
-    }
-
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section id="como-funciona" className="scroll-mt-24 bg-ink py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
+          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -91,6 +80,7 @@ export function Trust() {
         </motion.div>
 
         <motion.ol
+          key={`list-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
