@@ -1,9 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
 import { motion, type Variants } from "framer-motion";
 import { Globe, MessageCircle, RefreshCw, type LucideIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 const serviceSchema = {
   "@context": "https://schema.org",
@@ -104,19 +104,7 @@ const cardVariants: Variants = {
 };
 
 export function Services() {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useLayoutEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    function handleChange() {
-      setPrefersReducedMotion(media.matches);
-    }
-
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section id="servicos" className="scroll-mt-24 bg-ink py-24 sm:py-32">
@@ -127,6 +115,7 @@ export function Services() {
 
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
+          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -149,6 +138,7 @@ export function Services() {
         </motion.div>
 
         <motion.div
+          key={`grid-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}

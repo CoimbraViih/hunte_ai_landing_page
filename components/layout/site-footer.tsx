@@ -1,5 +1,10 @@
 import Image from "next/image";
 
+const footerLinks = [
+  { href: "#servicos", label: "Serviços" },
+  { href: "#como-funciona", label: "Como funciona" },
+];
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-signal/10 bg-ink px-6 py-6">
@@ -11,19 +16,16 @@ export function SiteFooter() {
           </span>
         </div>
 
-        <nav className="flex items-center gap-6">
-          <a
-            href="#servicos"
-            className="rounded-sm font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50 focus-visible:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-          >
-            Serviços
-          </a>
-          <a
-            href="#como-funciona"
-            className="rounded-sm font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50 focus-visible:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-          >
-            Como funciona
-          </a>
+        <nav aria-label="Rodapé" className="flex items-center gap-6">
+          {footerLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="inline-block rounded-sm px-1 py-2 font-body text-sm text-zinc-400 transition-colors hover:text-zinc-50 focus-visible:text-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+            >
+              {link.label}
+            </a>
+          ))}
         </nav>
 
         <p className="font-body text-xs text-zinc-400">

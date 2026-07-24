@@ -36,14 +36,7 @@ export function FinalCta() {
           />
 
           <motion.div
-            // Remount on the very first render where prefersReducedMotion is
-            // measured: Framer Motion only reads `initial` at mount time, so
-            // without a fresh mount here, a reduced-motion user would still
-            // briefly get the "hidden" starting state applied before the
-            // layout-effect state update lands (visible as a flash, or as a
-            // full stagger animation once scrolled into view). The key
-            // forces a clean remount with the correct `initial` the instant
-            // the media query is known, before first paint.
+            // See usePrefersReducedMotion's doc comment: key forces a clean remount so the correct `initial` is used.
             key={motionKey}
             initial={prefersReducedMotion ? false : "hidden"}
             whileInView="visible"
