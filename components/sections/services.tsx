@@ -155,7 +155,7 @@ export function Services() {
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-signal/20 bg-signal/10 transition-colors duration-300 group-hover:border-signal/40 group-hover:bg-signal/15">
                     <service.icon className="size-5 text-signal" aria-hidden />
                   </div>
-                  <span className="font-mono text-xs tracking-widest text-zinc-500">
+                  <span className="font-mono text-xs tracking-widest text-zinc-400">
                     {service.index}
                   </span>
                 </CardHeader>
