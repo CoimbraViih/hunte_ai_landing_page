@@ -246,16 +246,21 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
     // section. Missing sections (not yet built by later tasks) are skipped.
     const triggers = SCENE_STATES.map((state, index) => {
       if (!document.querySelector(`#${state.id}`)) return null;
-      return gsap.to(progress.current, {
-        value: index,
-        ease: "none",
-        scrollTrigger: {
-          trigger: `#${state.id}`,
-          start: index === 0 ? "top top" : "top bottom",
-          end: index === 0 ? "bottom top" : "top center",
-          scrub: true,
+      return gsap.fromTo(
+        progress.current,
+        { value: Math.max(0, index - 1) },
+        {
+          value: index,
+          ease: "none",
+          immediateRender: false,
+          scrollTrigger: {
+            trigger: `#${state.id}`,
+            start: index === 0 ? "top top" : "top bottom",
+            end: index === 0 ? "bottom top" : "top center",
+            scrub: true,
+          },
         },
-      });
+      );
     });
 
     ScrollTrigger.refresh();
