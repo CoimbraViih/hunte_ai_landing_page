@@ -105,7 +105,7 @@ export function Faq() {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 bg-gradient-to-b from-ink to-ink-deep py-24 sm:py-32"
+      className="scroll-mt-24 bg-gradient-to-b from-ink/65 to-ink-deep/80 py-24 sm:py-32"
     >
       <script
         type="application/ld+json"

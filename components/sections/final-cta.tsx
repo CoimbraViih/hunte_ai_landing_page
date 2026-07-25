@@ -25,7 +25,7 @@ export function FinalCta() {
   return (
     <section
       id="contato"
-      className="scroll-mt-24 bg-gradient-to-b from-ink-deep to-ink py-24 sm:py-32"
+      className="scroll-mt-24 bg-gradient-to-b from-ink-deep/85 to-ink/78 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-4xl px-6">
         <div className="relative overflow-hidden rounded-3xl border border-glow/20 bg-ink-deep/80 px-6 py-14 text-center shadow-[0_0_80px_-20px_var(--color-signal)] backdrop-blur-sm sm:px-16 sm:py-20">

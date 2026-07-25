@@ -50,7 +50,7 @@ export function Prova() {
   return (
     <section
       id="resultados"
-      className="scroll-mt-24 bg-gradient-to-b from-ink to-ink-deep py-24 sm:py-32"
+      className="scroll-mt-24 bg-gradient-to-b from-ink/80 to-ink-deep/90 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-6xl px-6">
         <motion.div

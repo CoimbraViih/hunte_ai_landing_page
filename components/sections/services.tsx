@@ -109,7 +109,7 @@ export function Services() {
   return (
     <section
       id="servicos"
-      className="scroll-mt-24 bg-gradient-to-b from-ink to-ink-deep py-24 sm:py-32"
+      className="scroll-mt-24 bg-gradient-to-b from-ink/75 to-ink-deep/85 py-24 sm:py-32"
     >
       <script
         type="application/ld+json"

@@ -3,6 +3,7 @@ import Image from "next/image";
 const footerLinks = [
   { href: "#servicos", label: "Serviços" },
   { href: "#como-funciona", label: "Como funciona" },
+  { href: "#faq", label: "Dúvidas" },
 ];
 
 export function SiteFooter() {

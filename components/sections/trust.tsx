@@ -57,7 +57,7 @@ export function Trust() {
   return (
     <section
       id="como-funciona"
-      className="scroll-mt-24 bg-gradient-to-b from-ink-deep to-ink py-24 sm:py-32"
+      className="scroll-mt-24 bg-gradient-to-b from-ink-deep/85 to-ink/75 py-24 sm:py-32"
     >
       <div className="mx-auto max-w-6xl px-6">
         <motion.div

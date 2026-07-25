@@ -64,7 +64,7 @@ export function Hero() {
         initial={prefersReducedMotion ? false : "hidden"}
         animate="visible"
         variants={containerVariants}
-        className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-6 text-center"
+        className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 text-center"
       >
         <div
           style={{
@@ -81,7 +81,7 @@ export function Hero() {
 
           <motion.h1
             variants={itemVariants}
-            className="text-display-xl font-display font-semibold text-glow"
+            className="text-display-xl text-balance font-display font-semibold text-glow"
           >
             Cada minuto de silêncio é uma venda indo embora.
           </motion.h1>
