@@ -107,7 +107,10 @@ export function Services() {
   const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
-    <section id="servicos" className="scroll-mt-24 bg-ink py-24 sm:py-32">
+    <section
+      id="servicos"
+      className="scroll-mt-24 bg-gradient-to-b from-ink to-ink-deep py-24 sm:py-32"
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
@@ -147,12 +150,12 @@ export function Services() {
         >
           {services.map((service) => (
             <motion.div key={service.index} variants={cardVariants}>
-              <Card className="h-full border border-white/10 bg-white/[0.03] text-zinc-50 ring-0 transition hover:-translate-y-1 hover:border-signal/40 [--card-spacing:--spacing(6)]">
+              <Card className="group h-full border border-glow/10 bg-ink-deep/60 text-zinc-50 ring-0 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-glow/40 hover:shadow-[0_0_40px_-12px_var(--color-glow)] [--card-spacing:--spacing(6)]">
                 <CardHeader className="flex flex-col items-start gap-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-signal/20 bg-signal/10">
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-signal/20 bg-signal/10 transition-colors duration-300 group-hover:border-signal/40 group-hover:bg-signal/15">
                     <service.icon className="size-5 text-signal" aria-hidden />
                   </div>
-                  <span className="font-mono text-xs tracking-widest text-zinc-400">
+                  <span className="font-mono text-xs tracking-widest text-zinc-500">
                     {service.index}
                   </span>
                 </CardHeader>
