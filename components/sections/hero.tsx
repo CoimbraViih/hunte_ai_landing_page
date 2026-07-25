@@ -64,33 +64,37 @@ export function Hero() {
         initial={prefersReducedMotion ? false : "hidden"}
         animate="visible"
         variants={containerVariants}
-        style={{
-          transform: `translate(${appliedParallax.x}px, ${appliedParallax.y}px)`,
-        }}
-        className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-6 text-center transition-transform duration-300 ease-out"
+        className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-6 text-center"
       >
-        <motion.span
-          variants={itemVariants}
-          className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-amber backdrop-blur-sm"
+        <div
+          style={{
+            transform: `translate(${appliedParallax.x}px, ${appliedParallax.y}px)`,
+          }}
+          className="flex flex-col items-center gap-6"
         >
-          Sempre alerta. Sempre no alvo.
-        </motion.span>
+          <motion.span
+            variants={itemVariants}
+            className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-amber backdrop-blur-sm"
+          >
+            Sempre alerta. Sempre no alvo.
+          </motion.span>
 
-        <motion.h1
-          variants={itemVariants}
-          className="text-display-xl font-display font-semibold text-glow"
-        >
-          Cada minuto de silêncio é uma venda indo embora.
-        </motion.h1>
+          <motion.h1
+            variants={itemVariants}
+            className="text-display-xl font-display font-semibold text-glow"
+          >
+            Cada minuto de silêncio é uma venda indo embora.
+          </motion.h1>
 
-        <motion.p
-          variants={itemVariants}
-          className="max-w-2xl font-body text-base leading-relaxed text-zinc-400 sm:text-lg"
-        >
-          Agentes de IA humanizados da <span className="text-signal">Hunter.AI</span>{" "}
-          atendem, qualificam e agendam no WhatsApp, Instagram e site — 24
-          horas por dia, sem perder o tom humano.
-        </motion.p>
+          <motion.p
+            variants={itemVariants}
+            className="max-w-2xl font-body text-base leading-relaxed text-zinc-400 sm:text-lg"
+          >
+            Agentes de IA humanizados da <span className="text-signal">Hunter.AI</span>{" "}
+            atendem, qualificam e agendam no WhatsApp, Instagram e site — 24
+            horas por dia, sem perder o tom humano.
+          </motion.p>
+        </div>
 
         <motion.div variants={itemVariants}>
           <WhatsAppCta
