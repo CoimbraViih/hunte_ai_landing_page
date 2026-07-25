@@ -1,0 +1,368 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import * as THREE from "three";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+const TAU = Math.PI * 2;
+
+/**
+ * The seven narrative scene states, in scroll order. Each is keyed to the
+ * `id` of the section it belongs to; `ScrollScene` creates one ScrollTrigger
+ * per section that morphs the particle system from the previous state into
+ * this one as that section scrolls through the viewport.
+ *
+ * `camera` is [x, y, z]. `opacity` is the resting material opacity. The mobile
+ * path forces a fixed camera z (no push-in) — see `buildCameras`.
+ */
+type SceneState = {
+  id: string;
+  opacity: number;
+  camera: [number, number, number];
+};
+
+const SCENE_STATES: SceneState[] = [
+  { id: "hero", opacity: 0.78, camera: [0, 0, 6] }, // coalesced crosshair
+  { id: "problema", opacity: 0.55, camera: [0.5, 0.25, 6.2] }, // fracture/scatter
+  { id: "servicos", opacity: 0.72, camera: [0, 0, 5.2] }, // 3 clusters, push in
+  { id: "como-funciona", opacity: 0.78, camera: [0, 0, 5.6] }, // pipeline
+  { id: "resultados", opacity: 0.88, camera: [0, 0, 5.4] }, // steady orbit
+  { id: "faq", opacity: 0.22, camera: [0, 0, 6.6] }, // recede
+  { id: "contato", opacity: 0.92, camera: [0, 0, 7.6] }, // resolve, pull back
+];
+
+const LAST = SCENE_STATES.length - 1;
+
+// --- per-particle seed -----------------------------------------------------
+
+type Seed = {
+  r1: number;
+  r2: number;
+  r3: number;
+  r4: number;
+  r5: number;
+  angle: number;
+  group: number;
+};
+
+function makeSeeds(count: number): Seed[] {
+  const seeds: Seed[] = [];
+  for (let i = 0; i < count; i++) {
+    seeds.push({
+      r1: Math.random(),
+      r2: Math.random(),
+      r3: Math.random(),
+      r4: Math.random(),
+      r5: Math.random(),
+      angle: Math.random() * TAU,
+      group: i % 3,
+    });
+  }
+  return seeds;
+}
+
+// --- state geometry generators ---------------------------------------------
+// Each writes count*3 positions into `out`, deterministic given the seeds.
+
+function crosshair(seeds: Seed[], out: Float32Array, scale: number, thickness: number, ringR: number) {
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    let x: number, y: number, z: number;
+    if (p.r1 < 0.32) {
+      // ring
+      x = Math.cos(p.angle) * ringR;
+      y = Math.sin(p.angle) * ringR;
+      z = (p.r2 - 0.5) * 0.35;
+    } else {
+      const along = (p.r3 - 0.5) * 2 * scale;
+      if (p.r4 < 0.5) {
+        x = along;
+        y = (p.r5 - 0.5) * thickness;
+      } else {
+        x = (p.r5 - 0.5) * thickness;
+        y = along;
+      }
+      z = (p.r2 - 0.5) * 0.3;
+    }
+    out[i * 3] = x;
+    out[i * 3 + 1] = y;
+    out[i * 3 + 2] = z;
+  }
+}
+
+function scatter(seeds: Seed[], out: Float32Array) {
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    const theta = p.angle;
+    const phi = Math.acos(2 * p.r1 - 1);
+    const rad = 4.5 + p.r2 * 4;
+    out[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+    out[i * 3 + 1] = rad * Math.sin(phi) * Math.sin(theta);
+    out[i * 3 + 2] = rad * Math.cos(phi) - 1;
+  }
+}
+
+function clusters(seeds: Seed[], out: Float32Array) {
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    const ca = (p.group * TAU) / 3 + Math.PI / 2;
+    const cx = Math.cos(ca) * 2.9;
+    const cy = Math.sin(ca) * 2.9;
+    const lr = 0.5 + p.r2 * 0.75;
+    out[i * 3] = cx + Math.cos(p.angle) * lr;
+    out[i * 3 + 1] = cy + Math.sin(p.angle) * lr;
+    out[i * 3 + 2] = (p.r3 - 0.5) * 1.1;
+  }
+}
+
+function pipeline(seeds: Seed[], out: Float32Array) {
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    const t = p.r3;
+    const tube = 0.28;
+    out[i * 3] = -4.2 + t * 8.4;
+    out[i * 3 + 1] = (p.r4 - 0.5) * tube * 2 + Math.sin(t * Math.PI) * 0.25;
+    out[i * 3 + 2] = (p.r5 - 0.5) * tube * 2;
+  }
+}
+
+function orbit(seeds: Seed[], out: Float32Array) {
+  const R = 2.6;
+  const tube = 0.4;
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    const a = p.angle;
+    const b = p.r2 * TAU;
+    out[i * 3] = (R + tube * Math.cos(b)) * Math.cos(a);
+    out[i * 3 + 1] = (R + tube * Math.cos(b)) * Math.sin(a);
+    out[i * 3 + 2] = tube * Math.sin(b);
+  }
+}
+
+function recede(seeds: Seed[], out: Float32Array) {
+  for (let i = 0; i < seeds.length; i++) {
+    const p = seeds[i];
+    out[i * 3] = (p.r1 - 0.5) * 15;
+    out[i * 3 + 1] = (p.r2 - 0.5) * 9;
+    out[i * 3 + 2] = -5 - p.r3 * 4;
+  }
+}
+
+function buildTargets(seeds: Seed[]): Float32Array[] {
+  const count = seeds.length;
+  const mk = () => new Float32Array(count * 3);
+  const t0 = mk();
+  crosshair(seeds, t0, 2.6, 0.2, 2.9);
+  const t1 = mk();
+  scatter(seeds, t1);
+  const t2 = mk();
+  clusters(seeds, t2);
+  const t3 = mk();
+  pipeline(seeds, t3);
+  const t4 = mk();
+  orbit(seeds, t4);
+  const t5 = mk();
+  recede(seeds, t5);
+  const t6 = mk();
+  crosshair(seeds, t6, 3.1, 0.13, 3.3); // resolved, cleaner/larger
+  return [t0, t1, t2, t3, t4, t5, t6];
+}
+
+function buildCameras(isMobile: boolean): [number, number, number][] {
+  return SCENE_STATES.map((s) =>
+    isMobile ? ([0, 0, 6.6] as [number, number, number]) : s.camera
+  );
+}
+
+function smoothstep(t: number) {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+}
+
+// ---------------------------------------------------------------------------
+
+const SIGNAL = new THREE.Color("#2EE6A0");
+
+function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+  const pointsRef = useRef<THREE.Points>(null);
+  const materialRef = useRef<THREE.PointsMaterial>(null);
+
+  // One-time, non-deterministic build lives in a lazy useState initializer
+  // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
+  // discarded (Strict Mode double-render / React Compiler), which Math.random()
+  // would break. See the original particle-field.tsx for the full rationale.
+  const [isMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 768px)").matches
+  );
+
+  const [scene] = useState(() => {
+    const count = isMobile ? 500 : 1000;
+    const seeds = makeSeeds(count);
+    const targets = buildTargets(seeds);
+    const positions = new Float32Array(targets[0]); // start at resting hero frame
+    const colors = new Float32Array(count * 3);
+    writeColors(positions, colors, count); // initial resting-frame depth cue
+    return {
+      count,
+      targets,
+      positions,
+      colors,
+      cameras: buildCameras(isMobile),
+      opacities: SCENE_STATES.map((s) => s.opacity),
+    };
+  });
+
+  // Scroll-driven playhead: 0 = hero .. 6 = contato. GSAP tweens this; useFrame
+  // reads it. Kept in a ref so GSAP and the render loop share one value without
+  // triggering React re-renders.
+  const progress = useRef({ value: 0 });
+  const spin = useRef(0);
+  const pointer = useRef({ x: 0, y: 0 });
+
+  useGSAP(() => {
+    if (prefersReducedMotion) return; // reduced motion: no ScrollTrigger at all
+
+    // Desktop mouse parallax (hero only; fades out as we leave the hero state).
+    let onPointer: ((e: PointerEvent) => void) | undefined;
+    if (window.matchMedia("(pointer: fine)").matches) {
+      onPointer = (e: PointerEvent) => {
+        pointer.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointer.current.y = (e.clientY / window.innerHeight - 0.5) * 2;
+      };
+      window.addEventListener("pointermove", onPointer);
+    }
+
+    // One ScrollTrigger per section, scoped to that section's scroll range.
+    // Each scrubs `progress.value` from the previous state index toward this
+    // section's index — a continuous morph handed off cleanly section to
+    // section. Missing sections (not yet built by later tasks) are skipped.
+    const triggers = SCENE_STATES.map((state, index) => {
+      if (!document.querySelector(`#${state.id}`)) return null;
+      return gsap.to(progress.current, {
+        value: index,
+        ease: "none",
+        scrollTrigger: {
+          trigger: `#${state.id}`,
+          start: index === 0 ? "top top" : "top bottom",
+          end: index === 0 ? "bottom top" : "top center",
+          scrub: true,
+        },
+      });
+    });
+
+    ScrollTrigger.refresh();
+
+    return () => {
+      if (onPointer) window.removeEventListener("pointermove", onPointer);
+      triggers.forEach((t) => t?.scrollTrigger?.kill());
+    };
+  }, { dependencies: [prefersReducedMotion] });
+
+  useFrame((state, delta) => {
+    const points = pointsRef.current;
+    if (!points) return;
+
+    if (prefersReducedMotion) {
+      // Static composed frame: positions already sit at the hero resting state,
+      // camera stays where the Canvas placed it. Nothing to update.
+      return;
+    }
+
+    const m = Math.min(LAST, Math.max(0, progress.current.value));
+    const i0 = Math.floor(m);
+    const i1 = Math.min(i0 + 1, LAST);
+    const f = smoothstep(m - i0); // weighty, no-bounce blend
+
+    const a = scene.targets[i0];
+    const b = scene.targets[i1];
+    const pos = scene.positions;
+    for (let k = 0; k < pos.length; k++) {
+      pos[k] = a[k] + (b[k] - a[k]) * f;
+    }
+    writeColors(pos, scene.colors, scene.count);
+
+    const geom = points.geometry;
+    (geom.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (geom.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+
+    // Opacity blend.
+    if (materialRef.current) {
+      const o0 = scene.opacities[i0];
+      const o1 = scene.opacities[i1];
+      materialRef.current.opacity = o0 + (o1 - o0) * f;
+    }
+
+    // Idle life: gentle base drift, faster spin as the orbit state (4) leads.
+    const orbitWeight = Math.max(0, 1 - Math.abs(m - 4));
+    spin.current += delta * (0.03 + orbitWeight * 0.18);
+    const heroWeight = Math.max(0, 1 - m);
+    points.rotation.y = spin.current + pointer.current.x * 0.16 * heroWeight;
+    points.rotation.x = pointer.current.y * 0.1 * heroWeight;
+
+    // Camera: interpolate toward the blended per-state target, then damp for a
+    // weighty feel (skipped implicitly on mobile — buildCameras returns a fixed
+    // z for every state, so there is no push-in to damp toward).
+    const c0 = scene.cameras[i0];
+    const c1 = scene.cameras[i1];
+    const tx = c0[0] + (c1[0] - c0[0]) * f;
+    const ty = c0[1] + (c1[1] - c0[1]) * f;
+    const tz = c0[2] + (c1[2] - c0[2]) * f;
+    const damp = 1 - Math.pow(0.001, delta); // frame-rate independent
+    state.camera.position.x += (tx - state.camera.position.x) * damp;
+    state.camera.position.y += (ty - state.camera.position.y) * damp;
+    state.camera.position.z += (tz - state.camera.position.z) * damp;
+    state.camera.lookAt(0, 0, 0);
+  });
+
+  return (
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[scene.positions, 3]} />
+        <bufferAttribute attach="attributes-color" args={[scene.colors, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        ref={materialRef}
+        vertexColors
+        size={0.025}
+        sizeAttenuation
+        transparent
+        opacity={scene.opacities[0]}
+        depthWrite={false}
+      />
+    </points>
+  );
+}
+
+// Depth cue: points closer to the camera (larger z) get a brighter signal-green.
+// Carried forward from particle-field.tsx, but recomputed live from the current
+// morphed z so the depth read stays correct as particles move.
+function writeColors(positions: Float32Array, colors: Float32Array, count: number) {
+  for (let i = 0; i < count; i++) {
+    const z = positions[i * 3 + 2];
+    const depthT = Math.min(1, Math.max(0, (z + 5) / 10)); // 0 far .. 1 near
+    const brightness = 0.45 + depthT * 0.55;
+    colors[i * 3] = SIGNAL.r * brightness;
+    colors[i * 3 + 1] = SIGNAL.g * brightness;
+    colors[i * 3 + 2] = SIGNAL.b * brightness;
+  }
+}
+
+export function ScrollScene() {
+  const { prefersReducedMotion } = usePrefersReducedMotion();
+
+  return (
+    <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
+      <Canvas camera={{ position: [0, 0, 6], fov: 60 }} dpr={[1, 1.5]}>
+        <ParticleSystem prefersReducedMotion={prefersReducedMotion} />
+      </Canvas>
+    </div>
+  );
+}

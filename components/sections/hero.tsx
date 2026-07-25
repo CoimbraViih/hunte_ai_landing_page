@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
-import { ParticleField } from "@/components/visuals/particle-field";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
@@ -57,15 +56,10 @@ export function Hero() {
   const appliedParallax = prefersReducedMotion ? { x: 0, y: 0 } : parallax;
 
   return (
-    <section className="relative flex min-h-screen items-center overflow-hidden bg-ink pt-20">
-      <div
-        className="absolute inset-0 -z-10"
-        style={{ transform: `translate(${appliedParallax.x}px, ${appliedParallax.y}px)` }}
-        aria-hidden
-      >
-        <ParticleField />
-      </div>
-
+    <section
+      id="hero"
+      className="relative flex min-h-screen items-center overflow-hidden pt-20"
+    >
       <Image
         src="/symbol.svg"
         alt=""
