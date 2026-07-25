@@ -23,17 +23,38 @@ export function FinalCta() {
   const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
-    <section id="contato" className="scroll-mt-24 bg-ink py-24 sm:py-32">
+    <section
+      id="contato"
+      className="scroll-mt-24 bg-gradient-to-b from-ink-deep to-ink py-24 sm:py-32"
+    >
       <div className="mx-auto max-w-4xl px-6">
-        <div className="relative overflow-hidden rounded-3xl border border-signal/15 bg-white/[0.02] px-6 py-11 text-center sm:px-16 sm:py-16">
+        <div className="relative overflow-hidden rounded-3xl border border-glow/20 bg-ink-deep/80 px-6 py-14 text-center shadow-[0_0_80px_-20px_var(--color-signal)] backdrop-blur-sm sm:px-16 sm:py-20">
+          {/* Payoff radial glow — the brightest, most saturated moment on the
+              page, echoing the "camera pulls back to reveal the resolved
+              crosshair" beat from the 3D scene table. */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(600px 300px at 50% 0%, rgba(46,230,160,0.12), transparent 70%)",
+                "radial-gradient(700px 380px at 50% 0%, rgba(46,230,160,0.18), transparent 70%)",
             }}
           />
+
+          {/* Decorative resolved crosshair — purely ornamental, low-opacity,
+              static (no motion) so it stays safe under prefers-reduced-motion. */}
+          <svg
+            aria-hidden
+            viewBox="0 0 200 200"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 text-glow/10 sm:h-[520px] sm:w-[520px]"
+          >
+            <circle cx="100" cy="100" r="70" stroke="currentColor" strokeWidth="0.75" fill="none" />
+            <circle cx="100" cy="100" r="4" fill="currentColor" />
+            <line x1="100" y1="0" x2="100" y2="60" stroke="currentColor" strokeWidth="0.75" />
+            <line x1="100" y1="140" x2="100" y2="200" stroke="currentColor" strokeWidth="0.75" />
+            <line x1="0" y1="100" x2="60" y2="100" stroke="currentColor" strokeWidth="0.75" />
+            <line x1="140" y1="100" x2="200" y2="100" stroke="currentColor" strokeWidth="0.75" />
+          </svg>
 
           <motion.div
             // See usePrefersReducedMotion's doc comment: key forces a clean remount so the correct `initial` is used.
@@ -53,7 +74,7 @@ export function FinalCta() {
 
             <motion.h2
               variants={itemVariants}
-              className="mt-6 font-display text-3xl font-semibold tracking-tight text-zinc-50 sm:text-4xl"
+              className="mt-6 font-display text-3xl font-semibold tracking-tight text-glow sm:text-5xl"
             >
               Sua próxima venda está esperando resposta
             </motion.h2>
