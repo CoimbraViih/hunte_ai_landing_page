@@ -3,6 +3,7 @@ import { Hero } from "@/components/sections/hero";
 import { Problema } from "@/components/sections/problema";
 import { Services } from "@/components/sections/services";
 import { Trust } from "@/components/sections/trust";
+import { Prova } from "@/components/sections/prova";
 import { FinalCta } from "@/components/sections/final-cta";
 
 export default function Home() {
@@ -13,6 +14,7 @@ export default function Home() {
       <Problema />
       <Services />
       <Trust />
+      <Prova />
       <FinalCta />
     </>
   );
