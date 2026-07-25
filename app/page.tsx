@@ -4,6 +4,7 @@ import { Problema } from "@/components/sections/problema";
 import { Services } from "@/components/sections/services";
 import { Trust } from "@/components/sections/trust";
 import { Prova } from "@/components/sections/prova";
+import { Faq } from "@/components/sections/faq";
 import { FinalCta } from "@/components/sections/final-cta";
 
 export default function Home() {
@@ -15,6 +16,7 @@ export default function Home() {
       <Services />
       <Trust />
       <Prova />
+      <Faq />
       <FinalCta />
     </>
   );
