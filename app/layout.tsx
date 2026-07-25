@@ -23,9 +23,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Hunter.AI",
+  metadataBase: new URL("https://hunterai.com.br"),
+  title: "Hunter.AI — Agentes de IA para Atendimento e Sites",
   description:
-    "Agentes de IA humanizados, sites e presença digital para pequenos e médios negócios.",
+    "Agentes de IA humanizados atendem seu cliente no WhatsApp, Instagram e site. Criação e redesign de sites para pequenos negócios. Fale no WhatsApp.",
+  alternates: {
+    canonical: "https://hunterai.com.br",
+  },
+  openGraph: {
+    title: "Hunter.AI — Atendimento com IA Humanizada e Sites que Convertem",
+    description:
+      "A Hunter.AI cria agentes de IA humanizados que atendem, qualificam e agendam no WhatsApp, Instagram e site — além de criar e redesenhar sites que convertem. Fale agora no WhatsApp.",
+    url: "https://hunterai.com.br",
+    siteName: "Hunter.AI",
+    locale: "pt_BR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hunter.AI — Atendimento com IA Humanizada e Sites que Convertem",
+    description:
+      "A Hunter.AI cria agentes de IA humanizados que atendem, qualificam e agendam no WhatsApp, Instagram e site — além de criar e redesenhar sites que convertem. Fale agora no WhatsApp.",
+  },
 };
 
 export default function RootLayout({
