@@ -55,7 +55,10 @@ export function Trust() {
   const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
-    <section id="como-funciona" className="scroll-mt-24 bg-ink py-24 sm:py-32">
+    <section
+      id="como-funciona"
+      className="scroll-mt-24 bg-gradient-to-b from-ink-deep to-ink py-24 sm:py-32"
+    >
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
           key={`header-${motionKey}`}
@@ -91,13 +94,13 @@ export function Trust() {
             <motion.li
               key={step.index}
               variants={rowVariants}
-              className={`grid grid-cols-[56px_1fr] gap-4 py-9 sm:grid-cols-[80px_1fr] sm:gap-7 ${
-                i < steps.length - 1 ? "border-b border-dashed border-white/10" : ""
+              className={`group grid grid-cols-[56px_1fr] gap-4 rounded-2xl px-4 py-9 transition-colors duration-300 hover:bg-ink-deep/40 sm:grid-cols-[80px_1fr] sm:gap-7 sm:px-6 ${
+                i < steps.length - 1 ? "border-b border-dashed border-glow/10" : ""
               }`}
             >
               <div
                 aria-hidden="true"
-                className="flex h-14 w-14 items-center justify-center rounded-full border border-signal/30 bg-signal/5 font-display text-base font-bold text-signal"
+                className="flex h-14 w-14 items-center justify-center rounded-full border border-signal/30 bg-signal/5 font-display text-base font-bold text-signal shadow-[0_0_0_0_transparent] transition-[box-shadow,border-color] duration-300 group-hover:border-signal/50 group-hover:shadow-[0_0_30px_-10px_var(--color-glow)]"
               >
                 {step.index}
               </div>
