@@ -45,7 +45,7 @@ const rowVariants: Variants = {
 };
 
 export function Prova() {
-  const { prefersReducedMotion } = usePrefersReducedMotion();
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section
@@ -54,6 +54,7 @@ export function Prova() {
     >
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
+          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -78,6 +79,7 @@ export function Prova() {
         </motion.div>
 
         <motion.ul
+          key={`list-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}

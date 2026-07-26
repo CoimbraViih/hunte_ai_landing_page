@@ -100,7 +100,7 @@ const itemVariants: Variants = {
 };
 
 export function Faq() {
-  const { prefersReducedMotion } = usePrefersReducedMotion();
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section
@@ -114,6 +114,7 @@ export function Faq() {
 
       <div className="mx-auto max-w-3xl px-6">
         <motion.div
+          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -130,6 +131,7 @@ export function Faq() {
         </motion.div>
 
         <motion.div
+          key={`list-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}

@@ -20,7 +20,7 @@ const itemVariants: Variants = {
 };
 
 export function FinalCta() {
-  const { prefersReducedMotion } = usePrefersReducedMotion();
+  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
 
   return (
     <section
@@ -57,13 +57,15 @@ export function FinalCta() {
           </svg>
 
           <motion.div
-            // Unlike Hero's `animate="visible"` pattern, this is `whileInView`
-            // with `viewport={{ once: true }}` — no `motionKey` remount here.
-            // See usePrefersReducedMotion's doc comment: the remount trick
-            // exists only to fix the SSR/hydration race for above-the-fold,
-            // always-visible content. A scroll-triggered animation doesn't
-            // need it, and keying on it would force a jarring re-fade-in if
-            // the preference changes later while this section is on screen.
+            // `motionKey` is a one-time latch (see usePrefersReducedMotion's
+            // doc comment): it forces exactly one remount, at the moment the
+            // OS preference first resolves post-hydration, so this section's
+            // `initial` is evaluated with the correct value even if it loads
+            // with `prefers-reduced-motion: reduce` already set. It does NOT
+            // remount again on later, live toggles of the OS setting, so a
+            // preference change while this section is already on screen
+            // won't cause a jarring re-fade-in.
+            key={motionKey}
             initial={prefersReducedMotion ? false : "hidden"}
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}

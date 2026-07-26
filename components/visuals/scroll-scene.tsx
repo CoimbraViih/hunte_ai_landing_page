@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Canvas, useFrame, invalidate } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, invalidate } from "@react-three/fiber";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -201,6 +201,10 @@ type SceneData = {
 function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
+  // Needed outside useFrame (which is skipped entirely once reduced motion is
+  // on) so the reduced-motion branch of useGSAP below can reset the camera
+  // pose synchronously, the same way it resets particle positions/colors.
+  const { camera } = useThree();
 
   // One-time, non-deterministic build lives in a lazy useState initializer
   // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
@@ -275,6 +279,13 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       if (materialRef.current) {
         materialRef.current.opacity = scene.opacities[0];
       }
+      // Camera also needs an explicit reset here: its lerp/damp toward the
+      // scroll-driven target lives inside useFrame, which is the block that
+      // just got skipped for good (early-return above). Without this, a
+      // mid-scroll toggle leaves the camera wherever it had drifted to (e.g.
+      // pulled in for "problema"/"contato") instead of the hero resting pose.
+      camera.position.set(...scene.cameras[0]);
+      camera.lookAt(0, 0, 0);
       invalidate();
       return;
     }
@@ -318,7 +329,7 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       if (onPointer) window.removeEventListener("pointermove", onPointer);
       triggers.forEach((t) => t?.scrollTrigger?.kill());
     };
-  }, { dependencies: [prefersReducedMotion] });
+  }, { dependencies: [prefersReducedMotion, camera] });
 
   useFrame((state, delta) => {
     const points = pointsRef.current;
