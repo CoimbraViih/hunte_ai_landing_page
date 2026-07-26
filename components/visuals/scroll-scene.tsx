@@ -262,7 +262,17 @@ function ParticleSystem({
   // easing curves and produced a softer, less "punchy" dolly than intended.
   // Initialized to the resting hero camera z, same source of truth the
   // reduced-motion branch below uses (`scene.cameras[0]`).
-  const scrollZ = useRef(scene.cameras[0][2]);
+  const scrollZ = useRef<number | null>(null);
+  if (scrollZ.current === null) {
+    // Computed directly from `buildCameras`, not read off `scene`/`sceneRef`:
+    // reading one ref's aliased value while lazily initializing a second ref
+    // is exactly the "ref access during render" shape react-hooks/refs flags,
+    // even though this file's own sceneRef init is a recognized safe pattern.
+    // `buildCameras` is pure and cheap, so recomputing it here (same resting
+    // hero camera z that `scene.cameras[0]` holds) sidesteps that without any
+    // behavior change.
+    scrollZ.current = buildCameras(isMobile)[0][2];
+  }
 
   useGSAP(() => {
     if (prefersReducedMotion) {
@@ -306,7 +316,7 @@ function ParticleSystem({
       // above) so a mid-scroll reduced-motion toggle doesn't leave it stale
       // — without this, `scrollZ` could still hold a pulled-in/pulled-back
       // value from wherever scroll had drifted the camera to.
-      scrollZ.current = scene.cameras[0][2];
+      scrollZ.current = scene.cameras[0][2]; // guaranteed non-null: lazy-init above always runs first
       invalidate();
       return;
     }
@@ -408,10 +418,12 @@ function ParticleSystem({
     // easing, compounding into a softer, less "punchy" dolly than intended.
     // So only the scroll-driven z target gets damped; the intro's
     // contribution is added on afterward, undamped, since it's already eased.
-    scrollZ.current += (tz - scrollZ.current) * damp;
+    // Non-null: the lazy-init block above guarantees scrollZ.current is set
+    // before this frame callback can ever run.
+    scrollZ.current = scrollZ.current! + (tz - scrollZ.current!) * damp;
     state.camera.position.x += (tx - state.camera.position.x) * damp;
     state.camera.position.y += (ty - state.camera.position.y) * damp;
-    state.camera.position.z = scrollZ.current + introZ;
+    state.camera.position.z = scrollZ.current! + introZ;
     state.camera.lookAt(0, 0, 0);
   });
 
