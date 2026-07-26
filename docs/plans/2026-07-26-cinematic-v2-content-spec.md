@@ -56,6 +56,23 @@ Ran a targeted sweep (clarity, voice/tone, specificity) across all three `h1` ca
 
 ---
 
+## 3. Imagery (Task 2 — Higgsfield generated assets)
+
+Produced via the Higgsfield MCP directly (inline, not delegated — the MCP tools aren't available to a dispatched subagent). Both prompts were art-directed with `design-dna` against the brand's existing tokens rather than a fresh reference analysis (no external screenshot to analyze — the DNA here is the codebase's own `app/globals.css` `@theme` block): ink `#0A0F0D`/`#060907`, signal-green `#2EE6A0`, glow-white `#ECFFF7`, amber `#FFB23E`.
+
+Model note: `recraft_v4_1` was tried first (cheaper at 1.25 credits and supports exact hex-array color input) but returned `job_minimum_basic_plan_required` — not available on the free plan. Fell back to `nano_banana_pro`, the plan's documented default, at 2 credits/image.
+
+| File | Model | Prompt | Credits | Alt text (pt-BR) |
+|---|---|---|---|---|
+| `public/images/hero-depth.png` | `nano_banana_pro` (resolved to `nano_banana_2`), 16:9, 1k | "Abstract futuristic HUD interface texture, dark near-black background (#0A0F0D), thin glowing signal-green (#2EE6A0) circuit-like linework and sparse holographic grid nodes, faint cyan-white (#ECFFF7) glow highlights, subtle warm amber (#FFB23E) accent glints, nebula-like soft glow clusters, sci-fi command-center atmosphere, high contrast, cinematic depth of field, no text, no logos, no readable UI labels, no human figures or faces, dark vignette corners suitable for compositing behind foreground content" | 2 | "Textura abstrata de circuitos e linhas de sinal em verde sobre fundo escuro, com aglomerados de brilho difuso" |
+| `public/images/services-panel.png` | `nano_banana_pro` (resolved to `nano_banana_2`), 4:3, 1k | "Abstract holographic interface panel, dark near-black background (#0A0F0D), thin glowing signal-green (#2EE6A0) geometric grid lines forming a soft rectangular panel silhouette, faint cyan-white (#ECFFF7) specular highlight along one edge, subtle amber (#FFB23E) accent glint, minimal sci-fi data-panel motif, soft depth blur, no text, no logos, no readable UI labels, no numbers, no human figures or faces, dark corners suitable for use as a low-opacity card background" | 2 | "Painel holográfico abstrato em verde-sinal sobre fundo escuro, remetendo à mira da marca Hunter.AI" |
+
+Balance check (Step 4 of the brief): 3 of 7 credits remain after these two generations. Both images landed well on the first attempt (the services panel's crossed-line "X" motif reads as an unplanned but welcome echo of the brand's own crosshair/mira symbol) — no regenerate needed, reserve credits left unspent per the brief's "don't spend just because available" instruction.
+
+Both files are decorative/`aria-hidden` depth layers, not focal content — per the design spec they never replace the procedural 3D particle system.
+
+---
+
 ## Constraint check
 
 - **No mention of "n8n" or any other automation-tool name anywhere in this document.** The AI offering is described only as "agente de IA humanizado" / "agentes de IA," consistent with `docs/CLAUDE.md`.
