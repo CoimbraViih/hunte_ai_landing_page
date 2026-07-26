@@ -189,6 +189,15 @@ function smoothstep(t: number) {
 
 const SIGNAL = new THREE.Color("#2EE6A0");
 
+type SceneData = {
+  count: number;
+  targets: Float32Array[];
+  positions: Float32Array;
+  colors: Float32Array;
+  cameras: [number, number, number][];
+  opacities: number[];
+};
+
 function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
@@ -203,22 +212,34 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       window.matchMedia("(max-width: 768px)").matches
   );
 
-  const [scene] = useState(() => {
-    const count = isMobile ? 500 : 1000;
-    const seeds = makeSeeds(count);
-    const targets = buildTargets(seeds);
-    const positions = new Float32Array(targets[0]); // start at resting hero frame
-    const colors = new Float32Array(count * 3);
-    writeColors(positions, colors, count); // initial resting-frame depth cue
-    return {
-      count,
-      targets,
-      positions,
-      colors,
-      cameras: buildCameras(isMobile),
-      opacities: SCENE_STATES.map((s) => s.opacity),
-    };
-  });
+  // `scene` holds Float32Array buffers (`positions`, `colors`) that are mutated
+  // in-place, 60 times/sec, inside `useFrame` below — this deliberately avoids
+  // triggering a React re-render on every animation frame. Because the value
+  // is meant to be mutated directly rather than replaced via a setter, it
+  // belongs in a ref (the semantically-correct container for mutable data that
+  // doesn't drive rendering), not `useState`. The lazy-ref-init idiom below
+  // gives the same "build exactly once" guarantee `useState`'s lazy
+  // initializer provided, without inviting direct mutation of state.
+  const sceneRef = useRef<SceneData | null>(null);
+  if (sceneRef.current === null) {
+    sceneRef.current = (() => {
+      const count = isMobile ? 500 : 1000;
+      const seeds = makeSeeds(count);
+      const targets = buildTargets(seeds);
+      const positions = new Float32Array(targets[0]); // start at resting hero frame
+      const colors = new Float32Array(count * 3);
+      writeColors(positions, colors, count); // initial resting-frame depth cue
+      return {
+        count,
+        targets,
+        positions,
+        colors,
+        cameras: buildCameras(isMobile),
+        opacities: SCENE_STATES.map((s) => s.opacity),
+      };
+    })();
+  }
+  const scene = sceneRef.current;
 
   // Scroll-driven playhead: 0 = hero .. 6 = contato. GSAP tweens this; useFrame
   // reads it. Kept in a ref so GSAP and the render loop share one value without
@@ -327,19 +348,33 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
     state.camera.lookAt(0, 0, 0);
   });
 
+  // The geometry/material attributes below are attached imperatively via ref
+  // callbacks (run on mount/commit, not during render) rather than read
+  // directly off `scene` in JSX — `scene` aliases a ref's `.current`, and
+  // reading ref values while rendering is what `react-hooks/refs` flags.
+  // `useFrame` above still mutates these same typed-array buffers in place;
+  // the attributes just need to be attached once, referencing the same
+  // Float32Array instances, so the in-place mutation keeps working.
   return (
     <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[scene.positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[scene.colors, 3]} />
-      </bufferGeometry>
+      <bufferGeometry
+        ref={(geom) => {
+          if (!geom || geom.getAttribute("position")) return;
+          const data = sceneRef.current;
+          if (!data) return;
+          geom.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+          geom.setAttribute("color", new THREE.BufferAttribute(data.colors, 3));
+        }}
+      />
       <pointsMaterial
-        ref={materialRef}
+        ref={(mat) => {
+          materialRef.current = mat;
+          if (mat && sceneRef.current) mat.opacity = sceneRef.current.opacities[0];
+        }}
         vertexColors
         size={0.025}
         sizeAttenuation
         transparent
-        opacity={scene.opacities[0]}
         depthWrite={false}
       />
     </points>
