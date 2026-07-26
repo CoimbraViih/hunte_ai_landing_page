@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Canvas, useFrame, useThree, invalidate } from "@react-three/fiber";
+import { EffectComposer, Bloom, Vignette, ChromaticAberration } from "@react-three/postprocessing";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -198,23 +199,19 @@ type SceneData = {
   opacities: number[];
 };
 
-function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+function ParticleSystem({
+  prefersReducedMotion,
+  isMobile,
+}: {
+  prefersReducedMotion: boolean;
+  isMobile: boolean;
+}) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
   // Needed outside useFrame (which is skipped entirely once reduced motion is
   // on) so the reduced-motion branch of useGSAP below can reset the camera
   // pose synchronously, the same way it resets particle positions/colors.
   const { camera } = useThree();
-
-  // One-time, non-deterministic build lives in a lazy useState initializer
-  // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
-  // discarded (Strict Mode double-render / React Compiler), which Math.random()
-  // would break. See the original particle-field.tsx for the full rationale.
-  const [isMobile] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 768px)").matches
-  );
 
   // `scene` holds Float32Array buffers (`positions`, `colors`) that are mutated
   // in-place, 60 times/sec, inside `useFrame` below — this deliberately avoids
@@ -451,6 +448,18 @@ function writeColors(positions: Float32Array, colors: Float32Array, count: numbe
 export function ScrollScene() {
   const { prefersReducedMotion } = usePrefersReducedMotion();
 
+  // One-time, non-deterministic build lives in a lazy useState initializer
+  // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
+  // discarded (Strict Mode double-render / React Compiler). Computed once
+  // here (rather than duplicated inside ParticleSystem) so ParticleSystem and
+  // the EffectComposer block below — siblings inside the same <Canvas> —
+  // agree on the same mobile read without checking matchMedia twice.
+  const [isMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 768px)").matches
+  );
+
   return (
     <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
       <Canvas
@@ -458,7 +467,28 @@ export function ScrollScene() {
         dpr={[1, 1.5]}
         frameloop={prefersReducedMotion ? "demand" : "always"}
       >
-        <ParticleSystem prefersReducedMotion={prefersReducedMotion} />
+        <ParticleSystem prefersReducedMotion={prefersReducedMotion} isMobile={isMobile} />
+        <EffectComposer enableNormalPass={false}>
+          <Bloom
+            intensity={isMobile ? 0.4 : 0.85}
+            luminanceThreshold={0.15}
+            luminanceSmoothing={0.3}
+            mipmapBlur
+          />
+          <Vignette eskil={false} offset={0.25} darkness={0.65} />
+          {
+            // EffectComposer's children prop is typed to require actual
+            // ReactElement(s) — `false`/`null` from `{cond && <X/>}` fails
+            // type-check here (unlike most JSX children slots) — so the
+            // desktop-only effect is expressed as a ternary between two
+            // elements instead of a short-circuited boolean.
+            isMobile ? (
+              <></>
+            ) : (
+              <ChromaticAberration offset={[0.0006, 0.0006]} radialModulation={false} />
+            )
+          }
+        </EffectComposer>
       </Canvas>
     </div>
   );
