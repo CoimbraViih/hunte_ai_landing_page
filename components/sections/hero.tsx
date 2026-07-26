@@ -4,20 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { motion, type Variants } from "framer-motion";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { HERO_INTRO_DURATION_S } from "@/lib/motion-constants";
+import { HERO_HEADLINE_REVEAL_S } from "@/lib/motion-constants";
 
+// Retimed (from an original 0.12s/0.5s pairing) so the badge/headline/subhead/
+// CTA entrance reads as one continuous beat with the ~2.2s camera dolly +
+// headline wipe, instead of finishing in ~1s while the camera is still
+// arriving. With 4 staggered items (badge, headline, subhead, CTA) at 0.5s
+// apart and a 0.7s item duration, the last item (CTA) lands at
+// 3 * 0.5 + 0.7 = 2.2s ≈ HERO_INTRO_DURATION_S.
 const containerVariants: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.12,
+      staggerChildren: 0.5,
     },
   },
 };
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" } },
 };
 
 export function Hero() {
@@ -67,10 +73,12 @@ export function Hero() {
         from-ink/75+ overlays used on every other section. It's a radial
         gradient centered on the text column (not a flat full-section band)
         so the particle effect stays fully visible at the edges/top/bottom.
+        Ellipse widened slightly (65%/55% -> 70%/60%) for a safer contrast
+        margin against the headline/subhead text, including near-edge wraps.
       */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_55%_at_50%_50%,color-mix(in_srgb,var(--color-ink)_38%,transparent)_0%,transparent_72%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_50%,color-mix(in_srgb,var(--color-ink)_38%,transparent)_0%,transparent_72%)]"
       />
 
       <motion.div
@@ -97,7 +105,7 @@ export function Hero() {
             className="relative overflow-hidden py-1"
             initial={prefersReducedMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
             animate={{ clipPath: "inset(0 0% 0 0)" }}
-            transition={{ duration: HERO_INTRO_DURATION_S * 0.7, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: HERO_HEADLINE_REVEAL_S, ease: [0.16, 1, 0.3, 1] }}
           >
             <motion.h1
               variants={itemVariants}
@@ -110,7 +118,7 @@ export function Hero() {
               className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-glow/70 to-transparent mix-blend-screen"
               initial={prefersReducedMotion ? false : { left: "-15%", opacity: 0 }}
               animate={{ left: "115%", opacity: [0, 1, 0] }}
-              transition={{ duration: HERO_INTRO_DURATION_S * 0.7, ease: "easeInOut" }}
+              transition={{ duration: HERO_HEADLINE_REVEAL_S, ease: "easeInOut" }}
             />
           </motion.div>
 

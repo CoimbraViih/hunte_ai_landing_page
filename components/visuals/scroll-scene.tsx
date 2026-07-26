@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import Image from "next/image";
 import { Canvas, useFrame, useThree, invalidate } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette, ChromaticAberration } from "@react-three/postprocessing";
@@ -255,6 +255,14 @@ function ParticleSystem({
   // to 0 (settled into the normal hero camera position) over
   // HERO_INTRO_DURATION_S. Independent of scroll/progress — see useFrame below.
   const introOffset = useRef({ value: 1 });
+  // Scroll-driven z-component, damped separately from `introOffset` so only
+  // ONE smoothing pass applies to each contribution (see useFrame below) —
+  // `introOffset` already decays via its own GSAP-eased tween, so combining
+  // it into the same per-frame `damp` lerp as the scroll target stacked two
+  // easing curves and produced a softer, less "punchy" dolly than intended.
+  // Initialized to the resting hero camera z, same source of truth the
+  // reduced-motion branch below uses (`scene.cameras[0]`).
+  const scrollZ = useRef(scene.cameras[0][2]);
 
   useGSAP(() => {
     if (prefersReducedMotion) {
@@ -294,6 +302,11 @@ function ParticleSystem({
       // pulled in for "problema"/"contato") instead of the hero resting pose.
       camera.position.set(...scene.cameras[0]);
       camera.lookAt(0, 0, 0);
+      // Also reset the separately-damped scroll-z ref (see its declaration
+      // above) so a mid-scroll reduced-motion toggle doesn't leave it stale
+      // — without this, `scrollZ` could still hold a pulled-in/pulled-back
+      // value from wherever scroll had drifted the camera to.
+      scrollZ.current = scene.cameras[0][2];
       invalidate();
       return;
     }
@@ -389,9 +402,16 @@ function ParticleSystem({
     const tz = c0[2] + (c1[2] - c0[2]) * f;
     const damp = 1 - Math.pow(0.001, delta); // frame-rate independent
     const introZ = introOffset.current.value * 2.4; // starts 2.4 units further back, decays to 0
+    // `introZ` already decays smoothly via its own GSAP-eased tween
+    // (HERO_INTRO_EASE) — damping the combined (tz + introZ) target again
+    // here would stack a second exponential smoothing pass on top of that
+    // easing, compounding into a softer, less "punchy" dolly than intended.
+    // So only the scroll-driven z target gets damped; the intro's
+    // contribution is added on afterward, undamped, since it's already eased.
+    scrollZ.current += (tz - scrollZ.current) * damp;
     state.camera.position.x += (tx - state.camera.position.x) * damp;
     state.camera.position.y += (ty - state.camera.position.y) * damp;
-    state.camera.position.z += (tz + introZ - state.camera.position.z) * damp;
+    state.camera.position.z = scrollZ.current + introZ;
     state.camera.lookAt(0, 0, 0);
   });
 
@@ -483,13 +503,21 @@ export function ScrollScene() {
 
   return (
     <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
+      {/*
+        Decorative only — alt="" + aria-hidden directly on the element
+        (not relying solely on this ancestor's aria-hidden). Content intent,
+        preserved here rather than exposed as alt text: textura abstrata de
+        circuitos e linhas de sinal em verde sobre fundo escuro, com
+        aglomerados de brilho difuso.
+      */}
       <Image
         src={heroDepth}
-        alt="Textura abstrata de circuitos e linhas de sinal em verde sobre fundo escuro, com aglomerados de brilho difuso"
+        alt=""
+        aria-hidden="true"
         fill
         priority={false}
         fetchPriority="low"
-        className="object-cover opacity-30 mix-blend-screen"
+        className="object-cover opacity-20 mix-blend-screen"
       />
       <Canvas
         camera={{ position: [0, 0, 6], fov: 60 }}
@@ -498,24 +526,31 @@ export function ScrollScene() {
       >
         <ParticleSystem prefersReducedMotion={prefersReducedMotion} isMobile={isMobile} />
         <EffectComposer enableNormalPass={false}>
-          <Bloom
-            intensity={isMobile ? 0.4 : 0.85}
-            luminanceThreshold={0.15}
-            luminanceSmoothing={0.3}
-            mipmapBlur
-          />
-          <Vignette eskil={false} offset={0.25} darkness={0.65} />
           {
             // EffectComposer's children prop is typed to require actual
-            // ReactElement(s) — `false`/`null` from `{cond && <X/>}` fails
-            // type-check here (unlike most JSX children slots) — so the
-            // desktop-only effect is expressed as a ternary between two
-            // elements instead of a short-circuited boolean.
-            isMobile ? (
-              <></>
-            ) : (
-              <ChromaticAberration offset={[0.0006, 0.0006]} radialModulation={false} />
-            )
+            // ReactElement(s), so the desktop-only effect can't be a plain
+            // `{cond && <X/>}` short-circuit. Previously this used a ternary
+            // falling back to an empty `<></>` fragment — an untested
+            // assumption about whether the library's child-walker treats a
+            // fragment as a no-op `Effect`. An array + `filter(Boolean)` is
+            // unambiguous: the false branch is dropped entirely rather than
+            // passed through as an element.
+            [
+              <Bloom
+                key="bloom"
+                intensity={isMobile ? 0.4 : 1.1}
+                luminanceThreshold={0.15}
+                luminanceSmoothing={0.3}
+                mipmapBlur
+              />,
+              <Vignette key="vignette" eskil={false} offset={0.25} darkness={0.65} />,
+              !isMobile && (
+                <ChromaticAberration key="ca" offset={[0.0012, 0.0012]} radialModulation={false} />
+              ),
+              // `.filter(Boolean)` alone doesn't narrow `false` out of the
+              // array's type for TypeScript — an explicit type predicate is
+              // needed so the result satisfies EffectComposer's children type.
+            ].filter((el): el is ReactElement => Boolean(el))
           }
         </EffectComposer>
       </Canvas>

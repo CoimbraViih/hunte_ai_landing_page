@@ -118,13 +118,20 @@ export function Services() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
       />
 
+      {/*
+        Decorative only — alt="" + aria-hidden directly on the element
+        (not relying solely on an ancestor's aria-hidden). Content intent,
+        preserved here rather than exposed as alt text: painel holográfico
+        abstrato em verde-sinal sobre fundo escuro, remetendo à mira da
+        marca Hunter.AI.
+      */}
       <Image
         src={servicesPanel}
-        alt="Painel holográfico abstrato em verde-sinal sobre fundo escuro, remetendo à mira da marca Hunter.AI"
+        alt=""
+        aria-hidden="true"
         fill
         priority={false}
         fetchPriority="low"
-        aria-hidden
         className="object-cover opacity-10 mix-blend-screen"
       />
 
