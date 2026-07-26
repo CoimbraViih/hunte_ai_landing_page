@@ -249,7 +249,16 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
   const pointer = useRef({ x: 0, y: 0 });
 
   useGSAP(() => {
-    if (prefersReducedMotion) return; // reduced motion: no ScrollTrigger at all
+    if (prefersReducedMotion) {
+      // No ScrollTrigger at all — but also pin the playhead to the hero
+      // resting frame once, here, at setup. Without this, any scroll that
+      // happened before `usePrefersReducedMotion()` resolved to `true` (a
+      // narrow timing race on mount) would leave `progress.current.value`
+      // wherever it last landed, and the static resting frame in `useFrame`
+      // above would render mid-morph instead of the intended hero pose.
+      progress.current.value = 0;
+      return;
+    }
 
     // Desktop mouse parallax (hero only; fades out as we leave the hero state).
     let onPointer: ((e: PointerEvent) => void) | undefined;
@@ -400,7 +409,11 @@ export function ScrollScene() {
 
   return (
     <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
-      <Canvas camera={{ position: [0, 0, 6], fov: 60 }} dpr={[1, 1.5]}>
+      <Canvas
+        camera={{ position: [0, 0, 6], fov: 60 }}
+        dpr={[1, 1.5]}
+        frameloop={prefersReducedMotion ? "demand" : "always"}
+      >
         <ParticleSystem prefersReducedMotion={prefersReducedMotion} />
       </Canvas>
     </div>

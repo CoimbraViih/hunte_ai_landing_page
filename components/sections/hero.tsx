@@ -59,12 +59,25 @@ export function Hero() {
       id="hero"
       className="relative flex min-h-screen items-center overflow-hidden pt-20"
     >
+      {/*
+        Subtle scrim: a small legibility safety margin for the text column
+        against the particle field, not a wash over the whole scene — Hero is
+        the flagship 3D moment, so this stays much lighter than the
+        from-ink/75+ overlays used on every other section. It's a radial
+        gradient centered on the text column (not a flat full-section band)
+        so the particle effect stays fully visible at the edges/top/bottom.
+      */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_55%_at_50%_50%,color-mix(in_srgb,var(--color-ink)_38%,transparent)_0%,transparent_72%)]"
+      />
+
       <motion.div
         key={motionKey}
         initial={prefersReducedMotion ? false : "hidden"}
         animate="visible"
         variants={containerVariants}
-        className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 text-center"
+        className="relative z-10 mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 text-center"
       >
         <div
           style={{

@@ -135,3 +135,204 @@ anything in the project).
   explicitly in case those files were intentionally left for another agent's
   in-progress work — they were untracked and had no git history, so this
   should be low-risk, but surfacing it for visibility.
+
+## Final review fix wave
+
+Whole-branch fix pass consolidating findings from a code-reviewer,
+security-auditor, unused-code-cleaner, seo-specialist, and accessibility-tester
+run independently against the full "Total Redesign" branch.
+
+### HIGH 1 — FAQ answers unmounted when collapsed (FAQPage JSON-LD mismatch risk)
+
+`components/ui/accordion.tsx` wraps Base UI's `Accordion.Root`/`Accordion.Panel`,
+which default to `keepMounted: false` (fully unmount closed panels). Read
+`node_modules/@base-ui/react/accordion/root/AccordionRoot.d.ts` and
+`.../panel/AccordionPanel.d.ts` first to confirm the exact contract:
+`hiddenUntilFound` is a documented `AccordionRoot.Props` prop ("Overrides the
+`keepMounted` prop and uses `hidden="until-found"` to hide the element without
+removing it from the DOM"), inherited by `AccordionPanel` via
+`Pick<AccordionRoot.Props, 'hiddenUntilFound' | 'keepMounted'>`.
+
+Fix: added `hiddenUntilFound` to the `<Accordion>` root element in
+`components/sections/faq.tsx` (`components/sections/faq.tsx:141`). No changes
+needed in `components/ui/accordion.tsx` itself — the prop passes straight
+through `AccordionPrimitive.Root`'s `...props` spread.
+
+Verified by reading `node_modules/@base-ui/react/collapsible/panel/useCollapsiblePanel.js`
+(the underlying primitive Accordion.Panel composes): `shouldRender = keepMounted
+|| hiddenUntilFound || mounted || open` — with `hiddenUntilFound` true, the
+panel is *always* rendered into the DOM regardless of open/closed state. React
+only supports a boolean `hidden` attribute (not the string value
+`"until-found"`), so Base UI renders `hidden=""` on first paint/SSR and then
+upgrades it to `hidden="until-found"` imperatively in a `useEffect` after
+hydration (`panel.setAttribute('hidden', 'until-found')`) — this is expected,
+documented Base UI behavior, not a bug: the answer text is present in the raw
+server HTML either way, and Ctrl+F/find-in-page support activates once client
+JS hydrates.
+
+Confirmed via `npm run build && npm run start` + `curl -s http://localhost:3000/`
+(no JS execution, pure server HTML):
+- `grep -o "acceptedAnswer" page.html | wc -l` → 8 (JSON-LD, unchanged).
+- A distinctive substring from FAQ item 1's answer ("conversa em português
+  natural") appears **twice** in the raw HTML — once inside the JSON-LD
+  `<script>` block, once inside the rendered (but `hidden`) accordion panel
+  `<div data-slot="accordion-content">`. Confirms the same pattern holds for
+  all 8 entries (all render through the identical `AccordionContent`
+  component).
+
+### HIGH 2 — Duplicate `<h3>` nesting inside FAQ trigger buttons
+
+`components/ui/accordion.tsx`'s `AccordionTrigger` renders
+`<AccordionPrimitive.Header className="flex"><AccordionPrimitive.Trigger>...`
+— `AccordionPrimitive.Header` is Base UI's semantic wrapper and renders a real
+`<h3>` around the trigger by default. `components/sections/faq.tsx` was
+additionally wrapping each question's text in its own `<h3>` *inside* the
+trigger `<button>`, both invalid HTML (`<h3>` is flow content; `<button>`'s
+content model is phrasing content only) and a duplicate heading in the a11y
+tree (16 h3s for 8 questions).
+
+Fix: changed the inner element from `<h3 className="text-left font-display
+...">{entry.question}</h3>` to `<span className="text-left font-display
+...">{entry.question}</span>` in `components/sections/faq.tsx` — same classes,
+so no visual change; the outer Base UI `Header` still supplies the one real
+`<h3>` per question.
+
+Verified via the same server-HTML capture: `grep -o "<h3" page.html | wc -l`
+→ **14** (3 services cards + 3 "como funciona" steps + 8 FAQ questions — no
+skip, no duplication), down from 22.
+
+### HIGH 3 — Hero has zero background scrim over the 3D scene
+
+Every other section (`services.tsx`, `trust.tsx`, `prova.tsx`, `faq.tsx`,
+`final-cta.tsx`) sets a `bg-gradient-to-b from-ink/65-85 ...` directly as the
+`<section>`'s own background — a strong (65–90%-opacity) full-section wash over
+the persistent canvas. `hero.tsx` had no background treatment at all, and is
+also the scene's brightest/most-active state (the "coalesced crosshair" resting
+frame, opacity 0.78 per `SCENE_STATES` in `scroll-scene.tsx`).
+
+Fix (`components/sections/hero.tsx`): added a `pointer-events-none absolute
+inset-0` scrim `<div>` using a **radial** gradient (not the linear
+full-section band the other sections use) — `radial-gradient(ellipse 65% 55%
+at 50% 50%, color-mix(in_srgb, var(--color-ink) 38%, transparent) 0%,
+transparent 72%)` — placed before the content, with the content wrapper
+promoted to `relative z-10` to sit above it.
+
+Reasoning for the exact values:
+- **Radial, not linear**: a flat `from-ink/NN` band (like the other sections)
+  would uniformly dim the whole viewport, including the edges/corners where
+  the particle crosshair is most visible and where there's no text to
+  protect — that's exactly the "3D scene invisible" failure mode Task 13 fixed
+  and this task must not reintroduce. Concentrating the scrim behind the text
+  column only, radially, leaves the particle field at full, unobstructed
+  opacity everywhere the text isn't.
+- **38% peak ink mix, not 65–90%** like other sections: other sections need a
+  strong scrim because they sit over long-form card/content grids across the
+  full width. Hero only needs "a small legibility safety margin" (per the
+  brief) for one centered text column over the brightest scene state — 38% at
+  the very center, fading to fully transparent by 72% of the ellipse, is
+  roughly half the intensity of the lightest other-section overlay (FAQ's
+  `from-ink/65`), which felt appropriately subtle without perceptibly muting
+  the particle effect in a side-by-side visual check.
+- **65%/55% ellipse size**: sized to roughly cover the eyebrow-badge +
+  headline + subhead + CTA column (the `max-w-5xl`/`max-w-2xl` content), not
+  the full section — so the vignette reads as "text has a soft backdrop," not
+  as a visible band/box.
+- Used `color-mix(in_srgb, var(--color-ink) 38%, transparent)` rather than a
+  hardcoded rgba so the scrim automatically stays in sync with the existing
+  `--color-ink` design token (`#0A0F0D`) if it's ever retuned, matching the
+  pattern of the token-based colors used elsewhere in the codebase.
+
+### MEDIUM — Missing Open Graph / Twitter share image
+
+Created `app/opengraph-image.tsx` using Next.js's `ImageResponse` file
+convention (confirmed exact API from
+`node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/01-metadata/opengraph-image.md`).
+This auto-wires into both `openGraph.images` and `twitter.images` in
+`app/layout.tsx`'s metadata with zero manual metadata edits — `app/layout.tsx`
+was read but not modified.
+
+Built a 1200×630 image: `bg-ink` (`#0A0F0D`) background with a faint radial
+signal-green glow, the Hunter.AI crosshair mark, "Hunter**.AI**" wordmark (in
+`#E8EFEA`/`#2EE6A0`, matching `public/logo.svg`'s exact text color split), and
+the tagline "Sempre alerta. Sempre no alvo." in amber (`#FFB23E`) — the
+existing approved Hero eyebrow-badge copy, reused verbatim rather than inventing
+new marketing copy.
+
+The crosshair mark is **reconstructed from plain flex `<div>`s** (bordered
+circle + four positioned tick bars + a center dot matching
+`public/symbol.svg`'s geometry/colors) rather than inlining the SVG or an
+`<img>` — `next/og`'s Satori-based renderer supports a documented subset of
+flex/div/img/text primitives; reusing the existing SVG file directly (as raw
+markup or as an `<img src>`) was avoided since Satori's SVG-tag support and
+its `<img>` raster/data-URI handling both carry more integration risk than
+was worth taking for a simple geometric mark, when the same shape trivially
+reduces to absolutely-positioned divs within the well-supported subset.
+`export const alt/size/contentType` follow the documented config-export
+pattern.
+
+Verified: `npm run build` output includes `○ /opengraph-image` as a generated
+static route; separately captured via `npm run start` (see build log in this
+report).
+
+### LOW 1 — Unused `@react-three/drei` dependency
+
+Confirmed via `Grep` for `@react-three/drei` across `app/`, `components/`,
+`lib/`, `hooks/` (glob-excluding `node_modules`): zero matches outside
+`package.json`/`package-lock.json`/docs/plan files. Ran `npm uninstall
+@react-three/drei` (removed 38 packages) and re-ran `npm run build` — still
+compiles clean.
+
+### LOW 2 — Stale `docs/CLAUDE.md` reference to deleted `particle-field.tsx`
+
+Updated the Three.js skills bullet to reference `components/visuals/scroll-scene.tsx`
+(the file that superseded `particle-field.tsx` in Task 3) instead, and
+expanded the GSAP skills bullet to explicitly note that `scroll-scene.tsx` is
+itself GSAP-driven (ScrollTrigger scrubs the particle morph), so the
+`gsap-*` skills should be consulted alongside `threejs-*` whenever that file
+is touched.
+
+### LOW 3 — `scroll-scene.tsx` reduced-motion timing race + missing `frameloop="demand"`
+
+Two related fixes in `components/visuals/scroll-scene.tsx`:
+1. Inside the `useGSAP` callback's `if (prefersReducedMotion)` branch, added
+   `progress.current.value = 0;` before the early `return` — resets the
+   scroll-driven playhead to the hero resting frame exactly once, at setup,
+   closing the narrow window where scroll-before-reduced-motion-detection
+   could otherwise leave the static branch of `useFrame` rendering a
+   mid-morph frame instead of the intended resting pose. (Not placed inside
+   `useFrame` itself, per the brief — `useFrame`'s reduced-motion branch
+   still just returns early every frame, now safe because the value was
+   already pinned once at setup.)
+2. Added `frameloop={prefersReducedMotion ? "demand" : "always"}` to the
+   `<Canvas>` element in `ScrollScene()` (this component, not
+   `scroll-scene-loader.tsx`, which only lazy-imports it — confirmed by
+   reading both files first). Under reduced motion, `useFrame` no longer
+   fires 60×/sec just to immediately return; the canvas only re-renders on
+   demand (invalidation), matching the "fully respect `prefers-reduced-motion`"
+   global constraint more completely (CPU/battery, not just visual motion).
+
+### Verification (Definition of Done)
+
+- `npm run build` → compiled successfully, TypeScript passed, all routes
+  generated including the new `○ /opengraph-image`.
+- `npm run lint` → 0 problems.
+- FAQ DOM presence: confirmed via `npm run start` + `curl` against raw server
+  HTML (no JS) — all 8 `acceptedAnswer.text` values appear in the JSON-LD, and
+  a spot-checked answer substring also appears a second time inside its
+  (hidden-but-present) accordion panel `<div>`.
+- Heading count: confirmed via the same raw HTML — exactly 14 `<h3>` total
+  (3 services + 3 como-funciona steps + 8 FAQ questions), not 22.
+- `app/opengraph-image` route confirmed present in `npm run build`'s route
+  table (`○ /opengraph-image`).
+
+### Concerns
+- The hero scrim's exact opacity/ellipse values were chosen by visual judgment
+  per the brief's explicit "your call" — no automated contrast check was run
+  against every possible scroll/particle position; recommend a quick manual
+  pass (or `web-design-guidelines`/`screenshot-analyzer` skill) once merged and
+  deployed, on both desktop and mobile viewports, if further legibility tuning
+  turns out to be needed.
+- `npm uninstall @react-three/drei` also flagged 15 preexisting npm audit
+  vulnerabilities (3 moderate, 12 high) in the dependency tree unrelated to
+  this change (`npm audit` was not run to fix them — out of this task's
+  scope, flagging for visibility only).

@@ -138,7 +138,7 @@ export function Faq() {
           variants={listVariants}
           className="mt-12"
         >
-          <Accordion className="w-full">
+          <Accordion className="w-full" hiddenUntilFound>
             {faqEntries.map((entry, index) => (
               <motion.div key={entry.question} variants={itemVariants}>
                 <AccordionItem
@@ -146,9 +146,9 @@ export function Faq() {
                   className="border-b border-glow/10"
                 >
                   <AccordionTrigger className="py-5 hover:no-underline [&[data-slot=accordion-trigger]]:items-center">
-                    <h3 className="text-left font-display text-base font-semibold text-zinc-50 sm:text-lg">
+                    <span className="text-left font-display text-base font-semibold text-zinc-50 sm:text-lg">
                       {entry.question}
-                    </h3>
+                    </span>
                   </AccordionTrigger>
                   <AccordionContent className="font-body text-base text-zinc-400">
                     {entry.answer}
