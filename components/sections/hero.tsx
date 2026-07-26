@@ -94,7 +94,7 @@ export function Hero() {
           </motion.span>
 
           <motion.div
-            className="relative overflow-hidden"
+            className="relative overflow-hidden py-1"
             initial={prefersReducedMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
             animate={{ clipPath: "inset(0 0% 0 0)" }}
             transition={{ duration: HERO_INTRO_DURATION_S * 0.7, ease: [0.16, 1, 0.3, 1] }}
