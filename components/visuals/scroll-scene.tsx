@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { Canvas, useFrame, useThree, invalidate } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette, ChromaticAberration } from "@react-three/postprocessing";
 import { useGSAP } from "@gsap/react";
@@ -9,6 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { HERO_INTRO_DURATION_S, HERO_INTRO_EASE } from "@/lib/motion-constants";
+import heroDepth from "@/public/images/hero-depth.png";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -481,6 +483,14 @@ export function ScrollScene() {
 
   return (
     <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
+      <Image
+        src={heroDepth}
+        alt="Textura abstrata de circuitos e linhas de sinal em verde sobre fundo escuro, com aglomerados de brilho difuso"
+        fill
+        priority={false}
+        fetchPriority="low"
+        className="object-cover opacity-30 mix-blend-screen"
+      />
       <Canvas
         camera={{ position: [0, 0, 6], fov: 60 }}
         dpr={[1, 1.5]}
