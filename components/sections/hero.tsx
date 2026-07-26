@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, type Variants } from "framer-motion";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { HERO_INTRO_DURATION_S } from "@/lib/motion-constants";
 
 const containerVariants: Variants = {
   hidden: {},
@@ -92,19 +93,33 @@ export function Hero() {
             Sempre alerta. Sempre no alvo.
           </motion.span>
 
-          <motion.h1
-            variants={itemVariants}
-            className="text-display-xl text-balance font-display font-semibold text-glow"
+          <motion.div
+            className="relative overflow-hidden"
+            initial={prefersReducedMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
+            animate={{ clipPath: "inset(0 0% 0 0)" }}
+            transition={{ duration: HERO_INTRO_DURATION_S * 0.7, ease: [0.16, 1, 0.3, 1] }}
           >
-            Cada minuto de silêncio é uma venda indo embora.
-          </motion.h1>
+            <motion.h1
+              variants={itemVariants}
+              className="text-display-xl text-balance font-display font-semibold text-glow"
+            >
+              Agora, cada silêncio custa uma venda.
+            </motion.h1>
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-glow/70 to-transparent mix-blend-screen"
+              initial={prefersReducedMotion ? false : { left: "-15%", opacity: 0 }}
+              animate={{ left: "115%", opacity: [0, 1, 0] }}
+              transition={{ duration: HERO_INTRO_DURATION_S * 0.7, ease: "easeInOut" }}
+            />
+          </motion.div>
 
           <motion.p
             variants={itemVariants}
             className="max-w-2xl font-body text-base leading-relaxed text-zinc-400 sm:text-lg"
           >
             Agentes de IA humanizados da <span className="text-signal">Hunter.AI</span>{" "}
-            atendem, qualificam e agendam no WhatsApp, Instagram e site — 24
+            respondem, qualificam e agendam no WhatsApp, Instagram e site — 24
             horas por dia, sem perder o tom humano.
           </motion.p>
         </div>
