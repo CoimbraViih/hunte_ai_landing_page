@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { motion, type Variants } from "framer-motion";
-import { ParticleField } from "@/components/visuals/particle-field";
 import { WhatsAppCta } from "@/components/layout/whatsapp-cta";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
@@ -57,25 +55,21 @@ export function Hero() {
   const appliedParallax = prefersReducedMotion ? { x: 0, y: 0 } : parallax;
 
   return (
-    <section className="relative flex min-h-screen items-center overflow-hidden bg-ink pt-20">
+    <section
+      id="hero"
+      className="relative flex min-h-screen items-center overflow-hidden pt-20"
+    >
+      {/*
+        Subtle scrim: a small legibility safety margin for the text column
+        against the particle field, not a wash over the whole scene — Hero is
+        the flagship 3D moment, so this stays much lighter than the
+        from-ink/75+ overlays used on every other section. It's a radial
+        gradient centered on the text column (not a flat full-section band)
+        so the particle effect stays fully visible at the edges/top/bottom.
+      */}
       <div
-        className="absolute inset-0 -z-10"
-        style={{ transform: `translate(${appliedParallax.x}px, ${appliedParallax.y}px)` }}
-        aria-hidden
-      >
-        <ParticleField />
-      </div>
-
-      <Image
-        src="/symbol.svg"
-        alt=""
-        aria-hidden
-        width={640}
-        height={640}
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[min(70vh,90vw)] w-[min(70vh,90vw)] opacity-[0.08] sm:h-[min(55vh,70vw)] sm:w-[min(55vh,70vw)]"
-        style={{
-          transform: `translate(calc(-50% + ${appliedParallax.x}px), calc(-50% + ${appliedParallax.y}px))`,
-        }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_65%_55%_at_50%_50%,color-mix(in_srgb,var(--color-ink)_38%,transparent)_0%,transparent_72%)]"
       />
 
       <motion.div
@@ -83,31 +77,37 @@ export function Hero() {
         initial={prefersReducedMotion ? false : "hidden"}
         animate="visible"
         variants={containerVariants}
-        className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-6 text-center"
+        className="relative z-10 mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 text-center"
       >
-        <motion.span
-          variants={itemVariants}
-          className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-amber backdrop-blur-sm"
+        <div
+          style={{
+            transform: `translate(${appliedParallax.x}px, ${appliedParallax.y}px)`,
+          }}
+          className="flex flex-col items-center gap-6"
         >
-          Atendimento lento. Venda perdida.
-        </motion.span>
+          <motion.span
+            variants={itemVariants}
+            className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-amber backdrop-blur-sm"
+          >
+            Sempre alerta. Sempre no alvo.
+          </motion.span>
 
-        <motion.h1
-          variants={itemVariants}
-          className="font-display text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl"
-        >
-          Enquanto seu negócio demora para responder, o cliente já fechou com
-          o concorrente.
-        </motion.h1>
+          <motion.h1
+            variants={itemVariants}
+            className="text-display-xl text-balance font-display font-semibold text-glow"
+          >
+            Cada minuto de silêncio é uma venda indo embora.
+          </motion.h1>
 
-        <motion.p
-          variants={itemVariants}
-          className="font-body text-base leading-relaxed text-zinc-400 sm:text-lg"
-        >
-          Agentes de IA humanizados da <span className="text-signal">Hunter.AI</span>{" "}
-          respondem, qualificam e agendam no WhatsApp, Instagram e site — 24
-          horas por dia, sem perder o tom humano.
-        </motion.p>
+          <motion.p
+            variants={itemVariants}
+            className="max-w-2xl font-body text-base leading-relaxed text-zinc-400 sm:text-lg"
+          >
+            Agentes de IA humanizados da <span className="text-signal">Hunter.AI</span>{" "}
+            atendem, qualificam e agendam no WhatsApp, Instagram e site — 24
+            horas por dia, sem perder o tom humano.
+          </motion.p>
+        </div>
 
         <motion.div variants={itemVariants}>
           <WhatsAppCta

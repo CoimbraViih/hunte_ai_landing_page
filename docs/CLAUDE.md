@@ -49,8 +49,8 @@ The following skills/MCP servers are installed for this project. Invoke them pro
 - **frontend-design** skill — use when building or styling any new section/component (services cards, trust section, final CTA) to keep visual quality high and avoid generic "AI-generated" UI.
 - **web-design-guidelines** skill (Vercel) — use to audit finished sections against Web Interface Guidelines (a11y, interaction, semantics) before marking a milestone done.
 - **design-dna** skill — use if translating a reference screenshot/URL (e.g. brand book, Linear/Vercel references already cited above) into concrete design tokens/effects.
-- **Three.js skills** (`threejs-*`) — reference for anything touching `components/visuals/particle-field.tsx` or future WebGL/3D visual treatments (geometries, materials, lights, renderers, performance).
-- **GSAP skills** (`gsap-*`) — use for scroll-driven animation (`gsap-scrolltrigger`), timeline choreography, or React-integrated animation (`gsap-react`) if framer-motion isn't sufficient for a given interaction.
+- **Three.js skills** (`threejs-*`) — reference for anything touching `components/visuals/scroll-scene.tsx` (the persistent GSAP-driven 3D particle scene) or future WebGL/3D visual treatments (geometries, materials, lights, renderers, performance).
+- **GSAP skills** (`gsap-*`) — use for scroll-driven animation (`gsap-scrolltrigger`), timeline choreography, or React-integrated animation (`gsap-react`); `components/visuals/scroll-scene.tsx` itself is GSAP-driven (ScrollTrigger scrubs the particle morph), so consult these alongside the `threejs-*` skills whenever touching that file, and more generally if framer-motion isn't sufficient for a given interaction.
 - **motion-design** skill — consult for timing/easing/choreography principles on any new animation (section entrances, hover states, transitions), independent of which animation library implements it.
 - **text-to-lottie** skill — use only if a Lottie/Bodymovin animation asset is explicitly needed (icon loaders, micro-illustrations); not a default choice over CSS/GSAP for simple interactions.
 

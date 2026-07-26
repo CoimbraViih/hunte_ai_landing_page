@@ -55,6 +55,24 @@
   --color-ink: #0A0F0D;
   --color-signal: #2EE6A0;
   --color-amber: #FFB23E;
+
+  /* Secondary ink gradient tone — darker/desaturated companion to --color-ink,
+     used as the far end of ink-to-ink-deep depth gradients between sections. */
+  --color-ink-deep: #060907;
+
+  /* Cyan-white specular/glass accent — desaturated highlight tone for 3D
+     geometry accents, borders, and glow effects. Not intended for body text. */
+  --color-glow: #ECFFF7;
+
+  /* Fluid hero-scale display type — larger steps on top of the default
+     font-display scale (text-3xl…text-5xl already in use) for "spectacular
+     first glance" hero headlines, per docs/plans/2026-07-24-total-redesign-design.md §2. */
+  --text-display-xl: clamp(2.75rem, 1.78rem + 4.13vw, 5.5rem);
+  --text-display-xl--line-height: 1.05;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-2xl: clamp(3.5rem, 1.74rem + 7.5vw, 8.5rem);
+  --text-display-2xl--line-height: 1;
+  --text-display-2xl--letter-spacing: -0.025em;
 }
 
 :root {
