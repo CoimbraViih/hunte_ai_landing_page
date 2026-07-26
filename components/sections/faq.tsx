@@ -40,7 +40,7 @@ const faqEntries: FaqEntry[] = [
     question:
       "O cliente percebe que está falando com uma inteligência artificial?",
     answer:
-      "O agente conversa em linguagem natural, no tom da sua marca, então a experiência não parece com um robô decorado. Quando é relevante ou o cliente pergunta diretamente, o agente é transparente sobre estar automatizando o atendimento — sem esconder isso, mas também sem soar artificial ou repetitivo.",
+      "O agente conversa em linguagem natural, no tom da sua marca, então a experiência não parece um robô decorado. Quando é relevante ou o cliente pergunta diretamente, o agente é transparente sobre estar automatizando o atendimento — sem esconder isso, mas também sem soar artificial ou repetitivo.",
   },
   {
     question:
@@ -100,7 +100,7 @@ const itemVariants: Variants = {
 };
 
 export function Faq() {
-  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
+  const { prefersReducedMotion } = usePrefersReducedMotion();
 
   return (
     <section
@@ -114,7 +114,6 @@ export function Faq() {
 
       <div className="mx-auto max-w-3xl px-6">
         <motion.div
-          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -131,7 +130,6 @@ export function Faq() {
         </motion.div>
 
         <motion.div
-          key={`list-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}

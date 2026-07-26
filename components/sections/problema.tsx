@@ -56,13 +56,12 @@ const closingVariants: Variants = {
 };
 
 export function Problema() {
-  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
+  const { prefersReducedMotion } = usePrefersReducedMotion();
 
   return (
     <section id="problema" className="scroll-mt-24 py-24 sm:py-32">
       <div className="mx-auto max-w-4xl px-6">
         <motion.span
-          key={`badge-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.5 }}
@@ -73,7 +72,6 @@ export function Problema() {
         </motion.span>
 
         <motion.h2
-          key={`heading-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.5 }}
@@ -84,7 +82,6 @@ export function Problema() {
         </motion.h2>
 
         <motion.p
-          key={`lede-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.5 }}

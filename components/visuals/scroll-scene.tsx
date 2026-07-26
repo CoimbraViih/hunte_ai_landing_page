@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, invalidate } from "@react-three/fiber";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -257,6 +257,25 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       // wherever it last landed, and the static resting frame in `useFrame`
       // above would render mid-morph instead of the intended hero pose.
       progress.current.value = 0;
+
+      // Recompute positions/colors synchronously so a mid-scroll toggle
+      // (progress.current.value was non-zero a moment ago) doesn't leave the
+      // particle field frozen mid-morph: useFrame's early-return above means
+      // this is the only place the buffers get resynced to state 0 once
+      // reduced motion is on. `frameloop` also flips to "demand" the same
+      // tick, so an explicit `invalidate()` is required to guarantee the
+      // reset actually paints instead of waiting indefinitely for a frame
+      // that scroll/pointer events would otherwise have triggered.
+      computeParticleFrame(scene, 0);
+      const geom = pointsRef.current?.geometry;
+      if (geom) {
+        (geom.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+        (geom.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+      }
+      if (materialRef.current) {
+        materialRef.current.opacity = scene.opacities[0];
+      }
+      invalidate();
       return;
     }
 
@@ -312,17 +331,7 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
     }
 
     const m = Math.min(LAST, Math.max(0, progress.current.value));
-    const i0 = Math.floor(m);
-    const i1 = Math.min(i0 + 1, LAST);
-    const f = smoothstep(m - i0); // weighty, no-bounce blend
-
-    const a = scene.targets[i0];
-    const b = scene.targets[i1];
-    const pos = scene.positions;
-    for (let k = 0; k < pos.length; k++) {
-      pos[k] = a[k] + (b[k] - a[k]) * f;
-    }
-    writeColors(pos, scene.colors, scene.count);
+    const { i0, i1, f } = computeParticleFrame(scene, m);
 
     const geom = points.geometry;
     (geom.attributes.position as THREE.BufferAttribute).needsUpdate = true;
@@ -388,6 +397,30 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       />
     </points>
   );
+}
+
+// Blends `scene.targets[i0]`/`scene.targets[i1]` into `scene.positions` for a
+// given playhead value `m` and refreshes `scene.colors` to match, writing
+// in-place into the shared buffers. Shared between the per-frame animation
+// loop (`useFrame`, mid-morph) and the reduced-motion setup effect (called
+// once with `m = 0` to render the exact resting frame, no blend needed).
+// Returns the resolved indices/blend factor so callers needing opacity/camera
+// interpolation (the animated path) can reuse them without recomputing.
+function computeParticleFrame(scene: SceneData, m: number) {
+  const clamped = Math.min(LAST, Math.max(0, m));
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(i0 + 1, LAST);
+  const f = smoothstep(clamped - i0); // weighty, no-bounce blend
+
+  const a = scene.targets[i0];
+  const b = scene.targets[i1];
+  const pos = scene.positions;
+  for (let k = 0; k < pos.length; k++) {
+    pos[k] = a[k] + (b[k] - a[k]) * f;
+  }
+  writeColors(pos, scene.colors, scene.count);
+
+  return { i0, i1, f };
 }
 
 // Depth cue: points closer to the camera (larger z) get a brighter signal-green.

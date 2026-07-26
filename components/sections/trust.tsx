@@ -52,7 +52,7 @@ const rowVariants: Variants = {
 };
 
 export function Trust() {
-  const { prefersReducedMotion, motionKey } = usePrefersReducedMotion();
+  const { prefersReducedMotion } = usePrefersReducedMotion();
 
   return (
     <section
@@ -61,7 +61,6 @@ export function Trust() {
     >
       <div className="mx-auto max-w-6xl px-6">
         <motion.div
-          key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
@@ -83,7 +82,6 @@ export function Trust() {
         </motion.div>
 
         <motion.ol
-          key={`list-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
