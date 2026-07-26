@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Globe, MessageCircle, RefreshCw, type LucideIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import servicesPanel from "@/public/images/services-panel.png";
+import servicesPanel from "@/public/images/services-panel.webp";
 
 const serviceSchema = {
   "@context": "https://schema.org",
@@ -130,6 +130,7 @@ export function Services() {
         alt=""
         aria-hidden="true"
         fill
+        sizes="100vw"
         priority={false}
         fetchPriority="low"
         className="object-cover opacity-10 mix-blend-screen"

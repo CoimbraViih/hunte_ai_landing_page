@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# scratch workspace (task reports, working notes — not build artifacts)
+.superpowers/

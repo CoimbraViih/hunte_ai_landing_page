@@ -10,7 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { HERO_INTRO_DURATION_S, HERO_INTRO_EASE } from "@/lib/motion-constants";
-import heroDepth from "@/public/images/hero-depth.png";
+import heroDepth from "@/public/images/hero-depth.webp";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -527,6 +527,7 @@ export function ScrollScene() {
         alt=""
         aria-hidden="true"
         fill
+        sizes="100vw"
         priority={false}
         fetchPriority="low"
         className="object-cover opacity-20 mix-blend-screen"
@@ -537,7 +538,7 @@ export function ScrollScene() {
         frameloop={prefersReducedMotion ? "demand" : "always"}
       >
         <ParticleSystem prefersReducedMotion={prefersReducedMotion} isMobile={isMobile} />
-        <EffectComposer enableNormalPass={false}>
+        <EffectComposer enableNormalPass={false} multisampling={isMobile ? 0 : 8}>
           {
             // EffectComposer's children prop is typed to require actual
             // ReactElement(s), so the desktop-only effect can't be a plain
