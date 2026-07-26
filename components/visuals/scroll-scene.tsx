@@ -8,6 +8,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { HERO_INTRO_DURATION_S, HERO_INTRO_EASE } from "@/lib/motion-constants";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -248,6 +249,10 @@ function ParticleSystem({
   const progress = useRef({ value: 0 });
   const spin = useRef(0);
   const pointer = useRef({ x: 0, y: 0 });
+  // One-time hero camera dolly-in: 1 = fully "zoomed out" intro start, decays
+  // to 0 (settled into the normal hero camera position) over
+  // HERO_INTRO_DURATION_S. Independent of scroll/progress — see useFrame below.
+  const introOffset = useRef({ value: 1 });
 
   useGSAP(() => {
     if (prefersReducedMotion) {
@@ -258,6 +263,10 @@ function ParticleSystem({
       // wherever it last landed, and the static resting frame in `useFrame`
       // above would render mid-morph instead of the intended hero pose.
       progress.current.value = 0;
+      // Camera dolly-in intro also has to be pinned to its settled end state
+      // synchronously — reduced motion must show the camera already at rest,
+      // no dolly, no exceptions.
+      introOffset.current.value = 0;
 
       // Recompute positions/colors synchronously so a mid-scroll toggle
       // (progress.current.value was non-zero a moment ago) doesn't leave the
@@ -296,6 +305,15 @@ function ParticleSystem({
       };
       window.addEventListener("pointermove", onPointer);
     }
+
+    // One-time hero camera dolly-in: plays once on mount, independent of
+    // scroll position — a plain tween, not a ScrollTrigger, so it always runs
+    // once per page load regardless of where the user has scrolled to.
+    gsap.to(introOffset.current, {
+      value: 0,
+      duration: HERO_INTRO_DURATION_S,
+      ease: HERO_INTRO_EASE,
+    });
 
     // One ScrollTrigger per section, scoped to that section's scroll range.
     // Each scrubs `progress.value` from the previous state index toward this
@@ -368,9 +386,10 @@ function ParticleSystem({
     const ty = c0[1] + (c1[1] - c0[1]) * f;
     const tz = c0[2] + (c1[2] - c0[2]) * f;
     const damp = 1 - Math.pow(0.001, delta); // frame-rate independent
+    const introZ = introOffset.current.value * 2.4; // starts 2.4 units further back, decays to 0
     state.camera.position.x += (tx - state.camera.position.x) * damp;
     state.camera.position.y += (ty - state.camera.position.y) * damp;
-    state.camera.position.z += (tz - state.camera.position.z) * damp;
+    state.camera.position.z += (tz + introZ - state.camera.position.z) * damp;
     state.camera.lookAt(0, 0, 0);
   });
 
