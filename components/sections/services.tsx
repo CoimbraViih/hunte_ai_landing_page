@@ -1,9 +1,11 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
+import Image from "next/image";
 import { Globe, MessageCircle, RefreshCw, type LucideIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import servicesPanel from "@/public/images/services-panel.webp";
 
 const serviceSchema = {
   "@context": "https://schema.org",
@@ -109,14 +111,32 @@ export function Services() {
   return (
     <section
       id="servicos"
-      className="scroll-mt-24 bg-gradient-to-b from-ink/75 to-ink-deep/85 py-24 sm:py-32"
+      className="relative scroll-mt-24 overflow-hidden bg-gradient-to-b from-ink/75 to-ink-deep/85 py-24 sm:py-32"
     >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
       />
 
-      <div className="mx-auto max-w-6xl px-6">
+      {/*
+        Decorative only — alt="" + aria-hidden directly on the element
+        (not relying solely on an ancestor's aria-hidden). Content intent,
+        preserved here rather than exposed as alt text: painel holográfico
+        abstrato em verde-sinal sobre fundo escuro, remetendo à mira da
+        marca Hunter.AI.
+      */}
+      <Image
+        src={servicesPanel}
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes="100vw"
+        priority={false}
+        fetchPriority="low"
+        className="object-cover opacity-10 mix-blend-screen"
+      />
+
+      <div className="relative mx-auto max-w-6xl px-6">
         <motion.div
           key={`header-${motionKey}`}
           initial={prefersReducedMotion ? false : "hidden"}

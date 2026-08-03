@@ -1,12 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
+import Image from "next/image";
 import { Canvas, useFrame, useThree, invalidate } from "@react-three/fiber";
+import { EffectComposer, Bloom, Vignette, ChromaticAberration } from "@react-three/postprocessing";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import * as THREE from "three";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { HERO_INTRO_DURATION_S, HERO_INTRO_EASE } from "@/lib/motion-constants";
+import heroDepth from "@/public/images/hero-depth.webp";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -198,23 +202,19 @@ type SceneData = {
   opacities: number[];
 };
 
-function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolean }) {
+function ParticleSystem({
+  prefersReducedMotion,
+  isMobile,
+}: {
+  prefersReducedMotion: boolean;
+  isMobile: boolean;
+}) {
   const pointsRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
   // Needed outside useFrame (which is skipped entirely once reduced motion is
   // on) so the reduced-motion branch of useGSAP below can reset the camera
   // pose synchronously, the same way it resets particle positions/colors.
   const { camera } = useThree();
-
-  // One-time, non-deterministic build lives in a lazy useState initializer
-  // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
-  // discarded (Strict Mode double-render / React Compiler), which Math.random()
-  // would break. See the original particle-field.tsx for the full rationale.
-  const [isMobile] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 768px)").matches
-  );
 
   // `scene` holds Float32Array buffers (`positions`, `colors`) that are mutated
   // in-place, 60 times/sec, inside `useFrame` below — this deliberately avoids
@@ -251,6 +251,28 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
   const progress = useRef({ value: 0 });
   const spin = useRef(0);
   const pointer = useRef({ x: 0, y: 0 });
+  // One-time hero camera dolly-in: 1 = fully "zoomed out" intro start, decays
+  // to 0 (settled into the normal hero camera position) over
+  // HERO_INTRO_DURATION_S. Independent of scroll/progress — see useFrame below.
+  const introOffset = useRef({ value: 1 });
+  // Scroll-driven z-component, damped separately from `introOffset` so only
+  // ONE smoothing pass applies to each contribution (see useFrame below) —
+  // `introOffset` already decays via its own GSAP-eased tween, so combining
+  // it into the same per-frame `damp` lerp as the scroll target stacked two
+  // easing curves and produced a softer, less "punchy" dolly than intended.
+  // Initialized to the resting hero camera z, same source of truth the
+  // reduced-motion branch below uses (`scene.cameras[0]`).
+  const scrollZ = useRef<number | null>(null);
+  if (scrollZ.current === null) {
+    // Computed directly from `buildCameras`, not read off `scene`/`sceneRef`:
+    // reading one ref's aliased value while lazily initializing a second ref
+    // is exactly the "ref access during render" shape react-hooks/refs flags,
+    // even though this file's own sceneRef init is a recognized safe pattern.
+    // `buildCameras` is pure and cheap, so recomputing it here (same resting
+    // hero camera z that `scene.cameras[0]` holds) sidesteps that without any
+    // behavior change.
+    scrollZ.current = buildCameras(isMobile)[0][2];
+  }
 
   useGSAP(() => {
     if (prefersReducedMotion) {
@@ -261,6 +283,10 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       // wherever it last landed, and the static resting frame in `useFrame`
       // above would render mid-morph instead of the intended hero pose.
       progress.current.value = 0;
+      // Camera dolly-in intro also has to be pinned to its settled end state
+      // synchronously — reduced motion must show the camera already at rest,
+      // no dolly, no exceptions.
+      introOffset.current.value = 0;
 
       // Recompute positions/colors synchronously so a mid-scroll toggle
       // (progress.current.value was non-zero a moment ago) doesn't leave the
@@ -286,6 +312,11 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       // pulled in for "problema"/"contato") instead of the hero resting pose.
       camera.position.set(...scene.cameras[0]);
       camera.lookAt(0, 0, 0);
+      // Also reset the separately-damped scroll-z ref (see its declaration
+      // above) so a mid-scroll reduced-motion toggle doesn't leave it stale
+      // — without this, `scrollZ` could still hold a pulled-in/pulled-back
+      // value from wherever scroll had drifted the camera to.
+      scrollZ.current = scene.cameras[0][2]; // guaranteed non-null: lazy-init above always runs first
       invalidate();
       return;
     }
@@ -299,6 +330,15 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
       };
       window.addEventListener("pointermove", onPointer);
     }
+
+    // One-time hero camera dolly-in: plays once on mount, independent of
+    // scroll position — a plain tween, not a ScrollTrigger, so it always runs
+    // once per page load regardless of where the user has scrolled to.
+    gsap.to(introOffset.current, {
+      value: 0,
+      duration: HERO_INTRO_DURATION_S,
+      ease: HERO_INTRO_EASE,
+    });
 
     // One ScrollTrigger per section, scoped to that section's scroll range.
     // Each scrubs `progress.value` from the previous state index toward this
@@ -371,9 +411,19 @@ function ParticleSystem({ prefersReducedMotion }: { prefersReducedMotion: boolea
     const ty = c0[1] + (c1[1] - c0[1]) * f;
     const tz = c0[2] + (c1[2] - c0[2]) * f;
     const damp = 1 - Math.pow(0.001, delta); // frame-rate independent
+    const introZ = introOffset.current.value * 2.4; // starts 2.4 units further back, decays to 0
+    // `introZ` already decays smoothly via its own GSAP-eased tween
+    // (HERO_INTRO_EASE) — damping the combined (tz + introZ) target again
+    // here would stack a second exponential smoothing pass on top of that
+    // easing, compounding into a softer, less "punchy" dolly than intended.
+    // So only the scroll-driven z target gets damped; the intro's
+    // contribution is added on afterward, undamped, since it's already eased.
+    // Non-null: the lazy-init block above guarantees scrollZ.current is set
+    // before this frame callback can ever run.
+    scrollZ.current = scrollZ.current! + (tz - scrollZ.current!) * damp;
     state.camera.position.x += (tx - state.camera.position.x) * damp;
     state.camera.position.y += (ty - state.camera.position.y) * damp;
-    state.camera.position.z += (tz - state.camera.position.z) * damp;
+    state.camera.position.z = scrollZ.current! + introZ;
     state.camera.lookAt(0, 0, 0);
   });
 
@@ -451,14 +501,71 @@ function writeColors(positions: Float32Array, colors: Float32Array, count: numbe
 export function ScrollScene() {
   const { prefersReducedMotion } = usePrefersReducedMotion();
 
+  // One-time, non-deterministic build lives in a lazy useState initializer
+  // (NOT useMemo): useMemo's factory is assumed pure and may be re-invoked or
+  // discarded (Strict Mode double-render / React Compiler). Computed once
+  // here (rather than duplicated inside ParticleSystem) so ParticleSystem and
+  // the EffectComposer block below — siblings inside the same <Canvas> —
+  // agree on the same mobile read without checking matchMedia twice.
+  const [isMobile] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 768px)").matches
+  );
+
   return (
     <div className="fixed inset-0 -z-10 bg-ink" aria-hidden>
+      {/*
+        Decorative only — alt="" + aria-hidden directly on the element
+        (not relying solely on this ancestor's aria-hidden). Content intent,
+        preserved here rather than exposed as alt text: textura abstrata de
+        circuitos e linhas de sinal em verde sobre fundo escuro, com
+        aglomerados de brilho difuso.
+      */}
+      <Image
+        src={heroDepth}
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes="100vw"
+        priority={false}
+        fetchPriority="low"
+        className="object-cover opacity-20 mix-blend-screen"
+      />
       <Canvas
         camera={{ position: [0, 0, 6], fov: 60 }}
         dpr={[1, 1.5]}
         frameloop={prefersReducedMotion ? "demand" : "always"}
       >
-        <ParticleSystem prefersReducedMotion={prefersReducedMotion} />
+        <ParticleSystem prefersReducedMotion={prefersReducedMotion} isMobile={isMobile} />
+        <EffectComposer enableNormalPass={false} multisampling={isMobile ? 0 : 8}>
+          {
+            // EffectComposer's children prop is typed to require actual
+            // ReactElement(s), so the desktop-only effect can't be a plain
+            // `{cond && <X/>}` short-circuit. Previously this used a ternary
+            // falling back to an empty `<></>` fragment — an untested
+            // assumption about whether the library's child-walker treats a
+            // fragment as a no-op `Effect`. An array + `filter(Boolean)` is
+            // unambiguous: the false branch is dropped entirely rather than
+            // passed through as an element.
+            [
+              <Bloom
+                key="bloom"
+                intensity={isMobile ? 0.4 : 1.1}
+                luminanceThreshold={0.15}
+                luminanceSmoothing={0.3}
+                mipmapBlur
+              />,
+              <Vignette key="vignette" eskil={false} offset={0.25} darkness={0.65} />,
+              !isMobile && (
+                <ChromaticAberration key="ca" offset={[0.0012, 0.0012]} radialModulation={false} />
+              ),
+              // `.filter(Boolean)` alone doesn't narrow `false` out of the
+              // array's type for TypeScript — an explicit type predicate is
+              // needed so the result satisfies EffectComposer's children type.
+            ].filter((el): el is ReactElement => Boolean(el))
+          }
+        </EffectComposer>
       </Canvas>
     </div>
   );
